@@ -14,6 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import javax.annotation.Resource;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,20 @@ import java.util.List;
 
     @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootMybatisBatchIntegrationTCase {
+
+    @BeforeAll
+    static void gate() {
+        String host = System.getProperty("mysql.host", "127.0.0.1");
+        int port = Integer.parseInt(System.getProperty("mysql.port", "3306"));
+        log.info("🔒 门禁检测 MySQL 可达性: {}:{}", host, port);
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, port), 3000);
+            log.info("✅ MySQL 可达，门禁通过");
+        } catch (Exception e) {
+            log.warn("⚠️  门禁跳过: MySQL 不可达 - {}", e.getMessage());
+            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
+        }
+    }
 
     @Resource
     protected TableDataDao tableDataDao;
@@ -58,21 +74,18 @@ public class SpringBootMybatisBatchIntegrationTCase {
     }
 
     @Test
-    @Disabled
     public void insert() {
         List<TableData> tableDataList = mockData(10);
         tableDataList.stream().forEach(i -> tableDataDao.insert(i));
     }
 
     @Test
-    @Disabled
     public void batchInsert() {
         List<TableData> tableDataList = mockData(10);
         tableDataDao.batchInsert(tableDataList);
     }
 
     @Test
-    @Disabled
     public void batchSave() {
         List<TableData> tableDataList = mockData(10);
         boolean result = batchDao.batchSave(tableDataList, TableDataDao.class, (mapper, data) -> {

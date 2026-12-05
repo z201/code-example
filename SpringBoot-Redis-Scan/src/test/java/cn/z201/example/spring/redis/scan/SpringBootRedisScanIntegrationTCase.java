@@ -15,6 +15,8 @@ import org.springframework.data.redis.core.SessionCallback;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -25,6 +27,20 @@ import java.util.stream.Collectors;
 
     @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootRedisScanIntegrationTCase {
+
+    @BeforeAll
+    static void gate() {
+        String host = System.getProperty("redis.host", "127.0.0.1");
+        int port = Integer.parseInt(System.getProperty("redis.port", "6379"));
+        log.info("🔒 门禁检测 Redis 可达性: {}:{}", host, port);
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, port), 3000);
+            log.info("✅ Redis 可达，门禁通过");
+        } catch (Exception e) {
+            log.warn("⚠️  门禁跳过: Redis 不可达 - {}", e.getMessage());
+            Assumptions.assumeFalse(true, "门禁跳过: Redis 不可达 - " + e.getMessage());
+        }
+    }
 
 
     private final ScanTool scanTool;
@@ -172,7 +188,6 @@ public class SpringBootRedisScanIntegrationTCase {
     }
 
     @Test
-    @Disabled
     public void test() {
         Set<String> keys = scanTool.scan("user:*", 10);
         log.info("{}", keys.size());

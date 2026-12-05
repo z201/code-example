@@ -3,7 +3,6 @@ package cn.z201.example.spring.mdc.log;
 import cn.z201.example.spring.mdc.log.AppApplication;
 import cn.z201.example.spring.mdc.log.MdcThreadTaskUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -23,7 +22,6 @@ import java.util.concurrent.CountDownLatch;
 public class SpringBootMdcLogIntegrationTCase {
 
     @Test
-    @Disabled
     public void testMdcTask() {
         MdcThreadTaskUtils.run(() -> {
             log.info("");

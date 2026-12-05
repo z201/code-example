@@ -3,7 +3,8 @@ package cn.z201.example.spring.redis.cache.breakdown;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -14,6 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +33,24 @@ import java.util.concurrent.Executors;
     @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootRedisCacheBreakdownIntegrationTCase {
 
+    @BeforeAll
+    static void gate() {
+        String mysqlHost = System.getProperty("mysql.host", "127.0.0.1");
+        int mysqlPort = Integer.parseInt(System.getProperty("mysql.port", "3306"));
+        String redisHost = System.getProperty("redis.host", "127.0.0.1");
+        int redisPort = Integer.parseInt(System.getProperty("redis.port", "6379"));
+        log.info("🔒 门禁检测 MySQL: {}:{} + Redis: {}:{}", mysqlHost, mysqlPort, redisHost, redisPort);
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(mysqlHost, mysqlPort), 3000);
+            s.close();
+            s.connect(new InetSocketAddress(redisHost, redisPort), 3000);
+            log.info("✅ MySQL + Redis 可达，门禁通过");
+        } catch (Exception e) {
+            log.warn("⚠️  门禁跳过: 中间件不可达 - {}", e.getMessage());
+            Assumptions.assumeFalse(true, "门禁跳过: 中间件不可达 - " + e.getMessage());
+        }
+    }
+
     @Autowired
     private RedisTemplate redisTemplate;
 
@@ -37,7 +58,6 @@ public class SpringBootRedisCacheBreakdownIntegrationTCase {
     AppApplicationServiceImpl appApplicationService;
 
     @Test
-    @Disabled
     public void dataView() {
         List<Map<String, Object>> personList = appApplicationService.all();
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -78,7 +98,6 @@ public class SpringBootRedisCacheBreakdownIntegrationTCase {
     }
 
     @Test
-    @Disabled
     public void test() throws InterruptedException {
         clean();
         for (int i = 0; i < 2; i++) {

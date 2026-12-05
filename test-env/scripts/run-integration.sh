@@ -184,10 +184,10 @@ cd "${PROJECT_ROOT}"
 MVN_D_ARGS=""
 for p in "${PROFILES[@]}"; do
   case "$p" in
-    mysql)     MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/" ;;
+    mysql)     MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/?useSSL=false&serverTimezone=Asia/Shanghai -Dspring.datasource.username=root -Dspring.datasource.password=123456 -Dmysql.host=127.0.0.1 -Dmysql.port=3307" ;;
     redis)     MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380 -Dredis.host=127.0.0.1 -Dredis.port=6380" ;;
-    zookeeper) MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182 -Dcurator.connectString=127.0.0.1:2182" ;;
-    all)       MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380 -Dredis.host=127.0.0.1 -Dredis.port=6380 -Dzookeeper.address=127.0.0.1:2182 -Dcurator.connectString=127.0.0.1:2182" ;;
+    zookeeper) MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182 -Dzookeeper.curator.connectString=127.0.0.1:2182 -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182" ;;
+    all)       MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/?useSSL=false&serverTimezone=Asia/Shanghai -Dspring.datasource.username=root -Dspring.datasource.password=123456 -Dmysql.host=127.0.0.1 -Dmysql.port=3307 -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380 -Dredis.host=127.0.0.1 -Dredis.port=6380 -Dzookeeper.address=127.0.0.1:2182 -Dzookeeper.curator.connectString=127.0.0.1:2182 -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182" ;;
   esac
 done
 

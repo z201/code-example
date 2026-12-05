@@ -4,7 +4,8 @@ import cn.z201.example.spring.redis.geo.AppApplication;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,8 @@ import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.*;
 
 @Slf4j
@@ -24,12 +27,24 @@ import java.util.*;
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 public class SpringBootRedisGeoIntegrationTCase {
 
+    @BeforeAll
+    static void gate() {
+        String host = System.getProperty("redis.host", "127.0.0.1");
+        int port = Integer.parseInt(System.getProperty("redis.port", "6379"));
+        log.info("🔒 门禁检测 Redis 可达性: {}:{}", host, port);
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, port), 3000);
+            log.info("✅ Redis 可达，门禁通过");
+        } catch (Exception e) {
+            log.warn("⚠️  门禁跳过: Redis 不可达 - {}", e.getMessage());
+            Assumptions.assumeFalse(true, "门禁跳过: Redis 不可达 - " + e.getMessage());
+        }
+    }
+
     @Autowired
     RedisTemplate redisTemplate;
 
-    
     @Test
-    @Disabled
     public void testGeo() {
         // 1.杭州市 蒋村商务中心 120.075338,30.294845
         // 2.杭州市 中节能西溪首座 120.081806,30.294907

@@ -3,7 +3,6 @@ package cn.z201.example.spring.webclient;
 import cn.z201.example.spring.webclient.AppApplication;
 import cn.z201.example.spring.webclient.UserVo;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +26,6 @@ public class SpringBootWebClientIntegrationTCase {
     private WebTestClient webTestClient;
 
     @Test
-    @Disabled
     public void get() {
         EntityExchangeResult<UserVo> result = webTestClient.get().uri("/1").exchange().expectStatus().isOk()
                 .expectBody(UserVo.class).returnResult();
@@ -35,7 +33,6 @@ public class SpringBootWebClientIntegrationTCase {
     }
 
     @Test
-    @Disabled
     public void ip() {
         EntityExchangeResult<String> result = webTestClient.get().uri("/ip/info").exchange().expectStatus().isOk()
                 .expectBody(String.class).returnResult();
@@ -43,7 +40,6 @@ public class SpringBootWebClientIntegrationTCase {
     }
 
     @Test
-    @Disabled
     public void list() {
         EntityExchangeResult<List<UserVo>> result = webTestClient.post().uri("/list").exchange().expectStatus().isOk()
                 .expectBodyList(UserVo.class).returnResult();

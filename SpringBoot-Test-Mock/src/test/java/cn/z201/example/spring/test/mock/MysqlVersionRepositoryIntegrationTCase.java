@@ -4,7 +4,6 @@ import cn.z201.example.spring.test.mock.AppApplication;
 import cn.z201.example.spring.test.mock.MysqlVersionRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
@@ -23,7 +22,6 @@ public class MysqlVersionRepositoryIntegrationTCase {
     private MysqlVersionRepository mysqlVersionRepository;
 
     @Test
-    @Disabled
     public void testMockVersion() {
         Mockito.when(mysqlVersionRepository.version()).thenReturn("5.7.36");
         String version = mysqlVersionRepository.version();
