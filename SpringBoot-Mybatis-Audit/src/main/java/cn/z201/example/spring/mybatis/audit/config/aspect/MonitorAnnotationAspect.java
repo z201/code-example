@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public class MonitorAnnotationAspect {
 
     private static final String EXECUTION_FIX = "execution (* cn.z201..*..*.*(..)) "
-            + "&& @annotation(cn.z201.audit.config.aspect.annotation.MonitorAnnotation)";
+            + "&& @annotation(cn.z201.example.spring.mybatis.audit.config.aspect.annotation.MonitorAnnotation)";
 
     @Autowired(required = false)
     MonitorAnnotationAspectPlugI monitorAnnotationAspectPlugI;

@@ -223,13 +223,13 @@ FINAL_D_ARGS="${MVN_D_ARGS} ${CLUSTER_MVN_ARGS}"
 
 if [ -n "${MODULE_NAME}" ]; then
   mvn -pl "${MODULE_NAME}" -am failsafe:integration-test \
-    -Pintegration-test \
+    -P!local,integration-test \
     -Dspring.profiles.active=test \
     ${FINAL_D_ARGS} \
     -DfailIfNoTests=false
 else
   mvn failsafe:integration-test \
-    -Pintegration-test \
+    -P!local,integration-test \
     -Dspring.profiles.active=test \
     ${FINAL_D_ARGS} \
     -DfailIfNoTests=false
