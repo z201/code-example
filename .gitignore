@@ -51,3 +51,7 @@ logs/
 
 # Local workspace (reports, scratch files, analysis artifacts)
 .workspace/
+
+# Trae MCP local config (project-level mcp.json should never be committed)
+.trae/
+mcp.json
