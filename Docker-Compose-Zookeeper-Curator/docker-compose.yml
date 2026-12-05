@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   zookeeper1:
-    image: zookeeper:3.7.1
+    image: zookeeper:3.9.5
     container_name: zookeeper1
     restart: always
     ports:
@@ -37,7 +37,7 @@ services:
       - zookeeper_net
 
   zookeeper2:
-    image: zookeeper:3.7.1
+    image: zookeeper:3.9.5
     container_name: zookeeper2
     restart: always
     ports:
@@ -72,7 +72,7 @@ services:
       - zookeeper_net
 
   zookeeper3:
-    image: zookeeper:3.7.1
+    image: zookeeper:3.9.5
     container_name: zookeeper3
     restart: always
     ports:
