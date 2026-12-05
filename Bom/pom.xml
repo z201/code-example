@@ -62,7 +62,7 @@
         <velocity-engine-core.version>2.3</velocity-engine-core.version>
         <velocity-tools.version>3.1</velocity-tools.version>
         <!-- BouncyCastle 加密库版本 -->
-        <bcprov.version>1.59</bcprov.version>
+        <bcprov.version>1.86</bcprov.version>
         <!-- jmh 基准测试 -->
         <jmh.version>1.21</jmh.version>
         <!-- Netty（4.1.118 最新，JDK 8+） -->
