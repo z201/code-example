@@ -50,8 +50,8 @@ CREATE TABLE redis_cache_breakdown.`person` (
 
 -- ── 3. docker_dynamic_data ──
 CREATE DATABASE IF NOT EXISTS `dynamic_data_source` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS docker_dynamic_data.`tenant_info`;
-CREATE TABLE docker_dynamic_data.`tenant_info` (
+DROP TABLE IF EXISTS dynamic_data_source.`tenant_info`;
+CREATE TABLE dynamic_data_source.`tenant_info` (
     `id`                  BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
     `is_enable`           BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效 1 有效 0 无效',
     `create_time`         BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
@@ -67,13 +67,13 @@ CREATE TABLE docker_dynamic_data.`tenant_info` (
     `system_project`      VARCHAR(255) DEFAULT NULL COMMENT '系统PROJECT',
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-CREATE UNIQUE INDEX tenant_id_unique ON docker_dynamic_data.`tenant_info` (tenant_id);
-CREATE UNIQUE INDEX tenant_name_unique ON docker_dynamic_data.`tenant_info` (tenant_name);
+CREATE UNIQUE INDEX tenant_id_unique ON dynamic_data_source.`tenant_info` (tenant_id);
+CREATE UNIQUE INDEX tenant_name_unique ON dynamic_data_source.`tenant_info` (tenant_name);
 
 -- ── 4. docker_mybatis_audit ──
 CREATE DATABASE IF NOT EXISTS `mybatis_audit` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS docker_mybatis_audit.`biz_audit_log`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`biz_audit_log` (
+DROP TABLE IF EXISTS mybatis_audit.`biz_audit_log`;
+CREATE TABLE IF NOT EXISTS mybatis_audit.`biz_audit_log` (
     `id`               BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
     `is_enable`        BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效',
     `create_time`      BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
@@ -87,8 +87,8 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`biz_audit_log` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TABLE IF EXISTS docker_mybatis_audit.`operation_log`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`operation_log` (
+DROP TABLE IF EXISTS mybatis_audit.`operation_log`;
+CREATE TABLE IF NOT EXISTS mybatis_audit.`operation_log` (
     `id`          BIGINT PRIMARY KEY AUTO_INCREMENT,
     `user_id`     VARCHAR(64) NOT NULL COMMENT '操作用户ID',
     `username`    VARCHAR(50) NOT NULL COMMENT '操作用户名',
@@ -103,8 +103,8 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`operation_log` (
     INDEX idx_created_time(created_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TABLE IF EXISTS docker_mybatis_audit.`data_change_log`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`data_change_log` (
+DROP TABLE IF EXISTS mybatis_audit.`data_change_log`;
+CREATE TABLE IF NOT EXISTS mybatis_audit.`data_change_log` (
     `id`            BIGINT PRIMARY KEY AUTO_INCREMENT,
     `table_name`    VARCHAR(50) NOT NULL COMMENT '表名',
     `record_id`     VARCHAR(64) NOT NULL COMMENT '记录ID',
@@ -121,8 +121,8 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`data_change_log` (
 
 -- ── 5. docker_mybatis_batch ──
 CREATE DATABASE IF NOT EXISTS `mybatis_batch` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS docker_mybatis_batch.`table_data`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_batch.`table_data` (
+DROP TABLE IF EXISTS mybatis_batch.`table_data`;
+CREATE TABLE IF NOT EXISTS mybatis_batch.`table_data` (
     `id`          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `create_time` BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
     PRIMARY KEY (`id`)
@@ -130,8 +130,8 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_batch.`table_data` (
 
 -- ── 6. docker_mybatis_explain ──
 CREATE DATABASE IF NOT EXISTS `mybatis_explain` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS docker_mybatis_explain.`account`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_explain.`account` (
+DROP TABLE IF EXISTS mybatis_explain.`account`;
+CREATE TABLE IF NOT EXISTS mybatis_explain.`account` (
     `id`            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `is_enable`     BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效',
     `create_time`   BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
@@ -147,8 +147,8 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_explain.`account` (
 
 -- ── 7. docker_mybatis_snowflake ──
 CREATE DATABASE IF NOT EXISTS `mybatis_snowflake` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS docker_mybatis_snowflake.`account`;
-CREATE TABLE IF NOT EXISTS docker_mybatis_snowflake.`account` (
+DROP TABLE IF EXISTS mybatis_snowflake.`account`;
+CREATE TABLE IF NOT EXISTS mybatis_snowflake.`account` (
     `id`            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `is_enable`     BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效',
     `create_time`   BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
