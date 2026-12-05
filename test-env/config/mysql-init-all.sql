@@ -49,7 +49,7 @@ CREATE TABLE redis_cache_breakdown.`person` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ── 3. docker_dynamic_data ──
-CREATE DATABASE IF NOT EXISTS `docker_dynamic_data` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `dynamic_data_source` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS docker_dynamic_data.`tenant_info`;
 CREATE TABLE docker_dynamic_data.`tenant_info` (
     `id`                  BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
@@ -71,7 +71,7 @@ CREATE UNIQUE INDEX tenant_id_unique ON docker_dynamic_data.`tenant_info` (tenan
 CREATE UNIQUE INDEX tenant_name_unique ON docker_dynamic_data.`tenant_info` (tenant_name);
 
 -- ── 4. docker_mybatis_audit ──
-CREATE DATABASE IF NOT EXISTS `docker_mybatis_audit` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `mybatis_audit` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS docker_mybatis_audit.`biz_audit_log`;
 CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`biz_audit_log` (
     `id`               BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_audit.`data_change_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ── 5. docker_mybatis_batch ──
-CREATE DATABASE IF NOT EXISTS `docker_mybatis_batch` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `mybatis_batch` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS docker_mybatis_batch.`table_data`;
 CREATE TABLE IF NOT EXISTS docker_mybatis_batch.`table_data` (
     `id`          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_batch.`table_data` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ── 6. docker_mybatis_explain ──
-CREATE DATABASE IF NOT EXISTS `docker_mybatis_explain` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `mybatis_explain` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS docker_mybatis_explain.`account`;
 CREATE TABLE IF NOT EXISTS docker_mybatis_explain.`account` (
     `id`            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS docker_mybatis_explain.`account` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ── 7. docker_mybatis_snowflake ──
-CREATE DATABASE IF NOT EXISTS `docker_mybatis_snowflake` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `mybatis_snowflake` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS docker_mybatis_snowflake.`account`;
 CREATE TABLE IF NOT EXISTS docker_mybatis_snowflake.`account` (
     `id`            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',

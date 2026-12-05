@@ -2,7 +2,7 @@ spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     hikari: # https://github.com/brettwooldridge/HikariCP (uses milliseconds for all time values)
-      jdbc-url: jdbc:mysql://dev.mysql.z201.cn:3306/docker_dynamic_data?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8
+      jdbc-url: jdbc:mysql://dev.mysql.z201.cn:3306/dynamic_data_source?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8
       username: root
       password: root
       driver-class-name: com.mysql.cj.jdbc.Driver

@@ -212,12 +212,12 @@ if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
   case "${MODULE_NAME}" in
     SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="distributed_lock_mysql" ;;
     SpringBoot-Redis-Cache-Breakdown)     MYSQL_DB="redis_cache_breakdown" ;;
-    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="docker_dynamic_data" ;;
-    SpringBoot-Mybatis-Audit)             MYSQL_DB="docker_mybatis_audit" ;;
-    SpringBoot-Mybatis-Batch)             MYSQL_DB="docker_mybatis_batch" ;;
-    SpringBoot-Mybatis-Explain)           MYSQL_DB="docker_mybatis_explain" ;;
-    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="docker_mybatis_snowflake" ;;
-    SpringBoot-Mysql-Redis)               MYSQL_DB="docker_app" ;;
+    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="dynamic_data_source" ;;
+    SpringBoot-Mybatis-Audit)             MYSQL_DB="mybatis_audit" ;;
+    SpringBoot-Mybatis-Batch)             MYSQL_DB="mybatis_batch" ;;
+    SpringBoot-Mybatis-Explain)           MYSQL_DB="mybatis_explain" ;;
+    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="mybatis_snowflake" ;;
+    SpringBoot-Mysql-Redis)               MYSQL_DB="docker_mysql_redis" ;;
     SpringBoot-Test-Mock)                 MYSQL_DB="spring_test_mock" ;;
     *)                                    MYSQL_DB="distributed_lock_mysql" ;;
   esac
