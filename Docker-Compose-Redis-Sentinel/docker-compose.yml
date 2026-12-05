@@ -2,7 +2,7 @@ version: '3'
 
 services:
   redis-master:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-master
     command: redis-server /usr/local/etc/redis/redis.conf
     volumes:
@@ -16,7 +16,7 @@ services:
       - REDIS_PASSWORD=redis_pwd
 
   redis-slave1:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-slave1
     command: redis-server /usr/local/etc/redis/redis.conf --replicaof redis6.2.14-master 6379
     volumes:
@@ -32,7 +32,7 @@ services:
       - redis-master
 
   redis-slave2:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-slave2
     command: redis-server /usr/local/etc/redis/redis.conf --replicaof redis6.2.14-master 6379
     volumes:
@@ -48,7 +48,7 @@ services:
       - redis-master
 
   sentinel1:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-sentinel1
     command: redis-sentinel /usr/local/etc/redis/sentinel.conf
     volumes:
@@ -65,7 +65,7 @@ services:
       - redis-slave2
 
   sentinel2:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-sentinel2
     command: redis-sentinel /usr/local/etc/redis/sentinel.conf
     volumes:
@@ -82,7 +82,7 @@ services:
       - redis-slave2
 
   sentinel3:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-sentinel3
     command: redis-sentinel /usr/local/etc/redis/sentinel.conf
     volumes:

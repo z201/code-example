@@ -2,7 +2,7 @@ version: '3'
 
 services:
   redis-master:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-master
     command: redis-server /usr/local/etc/redis/redis.conf
     volumes:
@@ -14,7 +14,7 @@ services:
       - redis-net
 
   redis-slave1:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-slave1
     command: redis-server /usr/local/etc/redis/redis.conf --replicaof redis6.2.14-master 6379
     volumes:
@@ -28,7 +28,7 @@ services:
       - redis-master
 
   redis-slave2:
-    image: redis:6.2.14
+    image: redis:6.2.17
     container_name: redis6.2.14-slave2
     command: redis-server /usr/local/etc/redis/redis.conf --replicaof redis6.2.14-master 6379
     volumes:

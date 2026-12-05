@@ -262,6 +262,7 @@
                     <skipITs>${skip.integration.test}</skipITs>
                     <includes>
                         <include>**/*IntegrationTCase.java</include>
+                        <include>**/*ITest.java</include>
                     </includes>
                     <argLine>
                         -Xms512m -Xmx512m -Dfile.encoding=UTF-8 ${argLine}
