@@ -1,9 +1,9 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://mysql.z201.cn:3306/test_mock?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://test.mysql.z201.cn:3306/test_mock?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
     username: root
     password: root
   redis:
-    host: redis.z201.cn
+    host: test.redis.z201.cn
     port: 6379

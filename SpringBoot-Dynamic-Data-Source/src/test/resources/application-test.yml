@@ -1,6 +1,6 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://mysql.z201.cn:3306/dynamic_ds?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://test.mysql.z201.cn:3306/dynamic_ds?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
     username: root
     password: root
