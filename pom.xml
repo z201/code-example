@@ -13,7 +13,7 @@
 
     <modules>
         <module>Bom</module>
-        <module>Java-Jmh-Snowflake</module>
+        <module>Java-Jmh-snowflake</module>
         <module>Java-Junit</module>
         <module>Java-Selenium-Tool</module>
         <module>Java-Netty-Learning</module>
