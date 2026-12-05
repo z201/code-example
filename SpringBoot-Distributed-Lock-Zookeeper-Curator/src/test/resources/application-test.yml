@@ -4,4 +4,3 @@ zookeeper:
     elapsedTimeMs: 1000
     sessionTimeoutMs: 1000
     connectionTimeoutMs: 5000
-    connectString: test.zookeeper.z201.cn:2181

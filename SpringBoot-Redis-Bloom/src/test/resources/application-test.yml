@@ -1,4 +1,3 @@
 spring:
   redis:
-    host: test.redis.z201.cn
     port: 6379

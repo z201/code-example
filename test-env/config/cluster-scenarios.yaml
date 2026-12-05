@@ -1,0 +1,35 @@
+# 模块 → 集群场景映射
+# run-integration.sh 读此文件决定是否叠加 cluster override
+#
+# 不在此列表的模块 → 只用 base.yaml 单实例（自动）
+# 在列表的模块 → base.yaml + 指定 override.yaml
+#
+# mvn_override 会覆盖 run-integration.sh 默认生成的 -D 参数
+# 格式：YAML key:value → shell -Dkey=value
+
+modules:
+
+  # ── ZK 3 节点集群（Curator 锁必须集群才能验证 Leader 选举）──
+  SpringBoot-Distributed-Lock-Zookeeper-Curator:
+    override: zk-cluster
+    mvn_override:
+      zookeeper.address: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
+      curator.connectString: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
+
+  # ── Redis Sentinel（Redisson 哨兵模式）──
+  SpringBoot-Redisson:
+    override: redis-sentinel
+    mvn_override:
+      spring.redis.host: "127.0.0.1"
+      spring.redis.port: "6380"
+      spring.redis.sentinel.master: "mymaster"
+      spring.redis.sentinel.nodes: "127.0.0.1:26380,127.0.0.1:26381,127.0.0.1:26382"
+
+  # ── Redis 主从（分布式锁主从切换）──
+  SpringBoot-Distributed-Lock-Redis:
+    override: redis-cluster
+    mvn_override:
+      spring.redis.host: "127.0.0.1"
+      spring.redis.port: "6380"
+      redis.host: "127.0.0.1"
+      redis.port: "6380"

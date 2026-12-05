@@ -1,0 +1,112 @@
+# Redis Sentinel 集群 Override
+# 覆盖 base.yaml 的 redis → master
+# 新增 slave + 3 个 sentinel
+#
+# 启动：
+#   docker compose -f base.yaml -f redis-sentinel.yaml --profile redis up -d
+#
+# 端口：master:6380, slave:6381, sentinel1/2/3:26380/26381/26382
+# Maven -D (Redisson Sentinel)：
+#   -Dspring.redis.sentinel.master=mymaster
+#   -Dspring.redis.sentinel.nodes=127.0.0.1:26380,127.0.0.1:26381,127.0.0.1:26382
+
+services:
+
+  redis:
+    image: redis:6.2.17
+    profiles: [redis]
+    hostname: redis-master
+    ports:
+      - "6380:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-sentinel-master:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  redis-slave:
+    image: redis:6.2.17
+    profiles: [redis]
+    hostname: redis-slave
+    ports:
+      - "6381:6379"
+    command: ["redis-server", "--replicaof", "redis-master", "6379", "--appendonly", "yes"]
+    depends_on:
+      redis: { condition: service_healthy }
+    volumes:
+      - redis-sentinel-slave:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  sentinel1:
+    image: redis:6.2.17
+    profiles: [redis]
+    hostname: sentinel1
+    ports:
+      - "26380:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf <<EOF
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis: { condition: service_healthy }
+
+  sentinel2:
+    image: redis:6.2.17
+    profiles: [redis]
+    hostname: sentinel2
+    ports:
+      - "26381:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf <<EOF
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis: { condition: service_healthy }
+
+  sentinel3:
+    image: redis:6.2.17
+    profiles: [redis]
+    hostname: sentinel3
+    ports:
+      - "26382:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf <<EOF
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis: { condition: service_healthy }
+
+volumes:
+  redis-sentinel-master:
+  redis-sentinel-slave:

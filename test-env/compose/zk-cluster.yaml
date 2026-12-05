@@ -1,0 +1,81 @@
+# Zookeeper 3 节点集群 Override
+# 覆盖 base.yaml 的 zookeeper → zookeeper1
+# 新增 zookeeper2 / zookeeper3
+#
+# 启动：
+#   docker compose -f base.yaml -f zk-cluster.yaml --profile zookeeper up -d
+#
+# 端口：zk1:2182, zk2:2183, zk3:2184 (admin: 9081/9082/9083)
+# Maven -D: -Dzookeeper.address=127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184
+
+services:
+
+  # 覆盖 base 的 zookeeper → zookeeper1
+  zookeeper:
+    image: zookeeper:3.9.5
+    profiles: [zookeeper]
+    hostname: zookeeper1
+    ports:
+      - "2182:2181"
+      - "9081:8080"
+    environment:
+      ZOO_MY_ID: "1"
+      ZOO_SERVERS: server.1=0.0.0.0:2888:3888;2181 server.2=zookeeper2:2888:3888;2181 server.3=zookeeper3:2888:3888;2181
+    volumes:
+      - zk-cluster-1:/data
+      - zk-cluster-1-log:/datalog
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 0"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  zookeeper2:
+    image: zookeeper:3.9.5
+    profiles: [zookeeper]
+    hostname: zookeeper2
+    ports:
+      - "2183:2181"
+      - "9082:8080"
+    environment:
+      ZOO_MY_ID: "2"
+      ZOO_SERVERS: server.1=zookeeper1:2888:3888;2181 server.2=0.0.0.0:2888:3888;2181 server.3=zookeeper3:2888:3888;2181
+    depends_on:
+      zookeeper: { condition: service_started }
+    volumes:
+      - zk-cluster-2:/data
+      - zk-cluster-2-log:/datalog
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 0"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  zookeeper3:
+    image: zookeeper:3.9.5
+    profiles: [zookeeper]
+    hostname: zookeeper3
+    ports:
+      - "2184:2181"
+      - "9083:8080"
+    environment:
+      ZOO_MY_ID: "3"
+      ZOO_SERVERS: server.1=zookeeper1:2888:3888;2181 server.2=zookeeper2:2888:3888;2181 server.3=0.0.0.0:2888:3888;2181
+    depends_on:
+      zookeeper: { condition: service_started }
+    volumes:
+      - zk-cluster-3:/data
+      - zk-cluster-3-log:/datalog
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 0"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  zk-cluster-1:
+  zk-cluster-1-log:
+  zk-cluster-2:
+  zk-cluster-2-log:
+  zk-cluster-3:
+  zk-cluster-3-log:

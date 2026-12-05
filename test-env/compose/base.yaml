@@ -1,0 +1,69 @@
+# code-example 集成测试临时栈 — 基础单实例层
+# 所有中间件单实例，down -v 零残留
+#
+# 启动方式：
+#   单 MySQL:    docker compose -f base.yaml --profile mysql up -d
+#   单 Redis:    docker compose -f base.yaml --profile redis up -d
+#   单 ZK:       docker compose -f base.yaml --profile zookeeper up -d
+#   MySQL+Redis: docker compose -f base.yaml --profile mysql --profile redis up -d
+#   全起:        docker compose -f base.yaml --profile all up -d
+#
+# 集群场景：加 -f cluster override 文件
+#   Redis 主从:  docker compose -f base.yaml -f redis-cluster.yaml --profile redis up -d
+#   ZK 集群:     docker compose -f base.yaml -f zk-cluster.yaml --profile zookeeper up -d
+#
+# 端口偏移（与准生产 3306/6379/2181 无冲突）：
+#   mysql: 3307, redis: 6380, zookeeper: 2182
+#   集群 override 会扩展更多端口（redis 6381/6382, zk 2183/2184）
+
+services:
+
+  mysql:
+    image: mysql:8.0.23
+    profiles: [mysql, all]
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: distributed_lock_mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-base-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:6.2.17
+    profiles: [redis, all]
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-base-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  zookeeper:
+    image: zookeeper:3.9.5
+    profiles: [zookeeper, all]
+    ports:
+      - "2182:2181"
+    volumes:
+      - zk-base-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 0"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql-base-data:
+  redis-base-data:
+  zk-base-data:

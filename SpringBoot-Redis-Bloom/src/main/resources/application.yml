@@ -7,8 +7,6 @@ spring:
     resources:
       add-mappings: false # 关闭资源映射
   redis:
-    host: 127.0.0.1
-    port: 6379
     database: 0
     lettuce:
       pool:
@@ -24,5 +22,5 @@ server:
     context-path: /bloom
 
 logging:
-  config: classpath:logback-spirng.xml
+  config: classpath:logback-spring.xml
 

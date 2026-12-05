@@ -1,0 +1,39 @@
+# 模块 → 中间件 profile 映射表
+# run-integration.sh 读取此文件决定起哪些中间件
+# 新增模块：在这里加一行即可，无需改脚本逻辑
+# 新增中间件：compose/test-stack.yaml 加 service + profiles，这里加 profile
+#
+# profiles 有效值：mysql / redis / zookeeper / rocketmq / nacos / all
+# 多 profile 用空格分隔：mysql redis zookeeper
+
+modules:
+
+  # ── MySQL only ──
+  SpringBoot-Distributed-Lock-Mysql: mysql
+  SpringBoot-Mybatis-Audit: mysql
+  SpringBoot-Mybatis-Batch: mysql
+  SpringBoot-Mybatis-Explain: mysql
+  SpringBoot-Mybatis-Snowflake: mysql
+
+  # ── Redis only ──
+  SpringBoot-Distributed-Lock-Redis: redis
+  SpringBoot-Redis-Bloom: redis
+  SpringBoot-Redis-Delayed-Queue: redis
+  SpringBoot-Redis-Geo: redis
+  SpringBoot-Redis-Scan: redis
+  SpringBoot-Redisson: redis
+
+  # ── Zookeeper only ──
+  SpringBoot-Distributed-Lock-Zookeeper: zookeeper
+  SpringBoot-Distributed-Lock-Zookeeper-Curator: zookeeper
+
+  # ── MySQL + Redis ──
+  SpringBoot-Dynamic-Data-Source: mysql redis
+  SpringBoot-Mysql-Redis: mysql redis
+  SpringBoot-Redis-Cache-Breakdown: mysql redis
+  SpringBoot-Test-Mock: mysql redis
+
+  # ── 未来扩展（YAGNI，用到时取消注释）──
+  # SpringBoot-RocketMQ-*: rocketmq
+  # SpringBoot-Nacos-*: nacos
+  # SpringBoot-Test-Mock: mysql redis zookeeper
