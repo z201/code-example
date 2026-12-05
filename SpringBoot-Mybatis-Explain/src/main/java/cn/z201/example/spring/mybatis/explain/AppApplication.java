@@ -9,7 +9,7 @@ import org.springframework.context.ApplicationContext;
  * @author z201.coding@gmail.com
  */
 @SpringBootApplication
-@MapperScan("cn.z201.example.mybatis.explain.dao")
+@MapperScan("cn.z201.example.spring.mybatis.explain.dao")
 public class AppApplication {
 
     public static void main(String[] args) {

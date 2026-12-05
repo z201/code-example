@@ -2,7 +2,6 @@
 <configuration debug="false" scan="true" scanPeriod="1 seconds">
     <!-- 配置参数logDir读取application.yml中的spring.application.name属性，如果没有配置，默认是只logback -->
     <property name="log.path" value="data/logs/"/>
-    <contextName>springboot-redis-scan</contextName>
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%date %level %logger{5} [%file : %line] [%X{AppTraceId}] %msg%n</pattern>
@@ -10,9 +9,9 @@
     </appender>
 
     <appender name="file" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${log.path}${contextName}.log</file>
+        <file>${log.path}springboot-redis-scan.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>${log.path}${contextName}.%d{yyyy-MM-dd}.zip</fileNamePattern>
+            <fileNamePattern>${log.path}springboot-redis-scan.%d{yyyy-MM-dd}.zip</fileNamePattern>
             <!-- 保存三十天的数据 -->
             <maxHistory>90</maxHistory>
         </rollingPolicy>
