@@ -1,9 +1,9 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/mysql_redis?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://mysql.z201.cn:3306/mysql_redis?useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
     username: root
     password: root
   redis:
-    host: 127.0.0.1
+    host: redis.z201.cn
     port: 6379

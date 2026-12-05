@@ -1,10 +1,4 @@
 spring:
   redis:
-    host: 127.0.0.1
+    host: redis.z201.cn
     port: 6379
-    timeout: 3000ms
-    lettuce:
-      pool:
-        max-active: 8
-        max-idle: 8
-        min-idle: 0

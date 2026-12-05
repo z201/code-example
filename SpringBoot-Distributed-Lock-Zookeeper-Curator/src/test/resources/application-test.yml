@@ -4,4 +4,4 @@ zookeeper:
     elapsedTimeMs: 1000
     sessionTimeoutMs: 1000
     connectionTimeoutMs: 5000
-    connectString: 127.0.0.1:2181
+    connectString: zookeeper.z201.cn:2181
