@@ -356,19 +356,6 @@
 
     <!-- 环境标识，需要与配置文件的名称相对应 -->
     <profiles>
-        <profile>
-            <id>local</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <profiles.active>local</profiles.active>
-                <skip.unit.test>true</skip.unit.test>
-                <skip.integration.test>true</skip.integration.test>
-                <argLine>-Dspring.profiles.active=local</argLine>
-            </properties>
-        </profile>
-
         <!-- 只运行单元测试的配置 -->
         <profile>
             <id>dev</id>
