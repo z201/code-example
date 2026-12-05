@@ -4,6 +4,7 @@ import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
 import org.redisson.spring.data.connection.RedissonConnectionFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -19,6 +20,15 @@ import java.io.IOException;
  **/
 @Configuration
 public class RedisConfig {
+
+    @Value("${spring.redis.host:127.0.0.1}")
+    private String redisHost;
+
+    @Value("${spring.redis.port:6379}")
+    private int redisPort;
+
+    @Value("${spring.redis.password:}")
+    private String redisPassword;
 
     @Bean
     public RedissonConnectionFactory redissonConnectionFactory(RedissonClient redisson) {
@@ -41,17 +51,22 @@ public class RedisConfig {
 
     @Bean
     public RedissonClient redissonClient() throws IOException {
-        // Config config =
-        // Config.fromYAML(RedisConfig.class.getClassLoader().getResource("redisson.yml"));
-        // return Redisson.create(config);
         Config config = new Config();
-        // 主从
-        config.useMasterSlaveServers()
-                // 可以用"rediss://"来启用SSL连接
-                .setMasterAddress("redis://127.0.0.1:6379").setPassword("redis_pwd")
-                .addSlaveAddress("redis://127.0.0.1:6380", "redis://127.0.0.1:6381").setPassword("redis_pwd")
-                .setRetryInterval(5000).setTimeout(10000).setConnectTimeout(10000);// （连接超时，单位：毫秒
-                                                                                   // 默认值：3000）;
+        String address = "redis://" + redisHost + ":" + redisPort;
+        if (redisPassword != null && !redisPassword.isEmpty()) {
+            config.useSingleServer()
+                    .setAddress(address)
+                    .setPassword(redisPassword)
+                    .setRetryInterval(5000)
+                    .setTimeout(10000)
+                    .setConnectTimeout(10000);
+        } else {
+            config.useSingleServer()
+                    .setAddress(address)
+                    .setRetryInterval(5000)
+                    .setTimeout(10000)
+                    .setConnectTimeout(10000);
+        }
         return Redisson.create(config);
     }
 
