@@ -212,7 +212,9 @@ MVN_D_ARGS=""
 for p in "${PROFILES[@]}"; do
   case "$p" in
     mysql)
+      MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
       MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
       MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
       ;;
@@ -226,7 +228,9 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182"
       ;;
     all)
+      MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
       MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
       MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
       MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380"
