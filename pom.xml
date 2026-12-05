@@ -53,8 +53,8 @@
         <!-- Java相关配置 -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- 开发工具和框架版本配置 -->
-        <!-- Spring Boot版本 -->
-        <spring-boot.version>2.7.6</spring-boot.version>
+        <!-- Spring Boot版本（2.7.18 是 2.7.x 最后版本，支持 JDK 8） -->
+        <spring-boot.version>2.7.18</spring-boot.version>
         <!-- Git提交信息插件版本 -->
         <git.commit.plugin>4.9.9</git.commit.plugin>
         <!-- Spring代码格式检查插件版本 -->
@@ -68,9 +68,9 @@
         <!-- Maven集成测试插件版本 -->
         <maven-failsafe-plugin>3.5.2</maven-failsafe-plugin>
         <!-- Lombok插件版本 -->
-        <lombok.version>1.18.24</lombok.version>
+        <lombok.version>1.18.36</lombok.version>
         <!-- JaCoCo代码覆盖率分析工具版本 -->
-        <jacoco.version>0.8.8</jacoco.version>
+        <jacoco.version>0.8.12</jacoco.version>
         <!-- 集成测试覆盖率代理配置 -->
         <itCoverageAgent/>
     </properties>

@@ -18,8 +18,8 @@
         <maven.compiler.target>1.8</maven.compiler.target>
         <java.version>1.8</java.version>
 
-        <!-- Spring Boot 版本 -->
-        <spring-boot.version>2.7.6</spring-boot.version>
+        <!-- Spring Boot 版本（2.7.18 是 2.7.x 最后版本，支持 JDK 8） -->
+        <spring-boot.version>2.7.18</spring-boot.version>
         <!-- Spring Boot Admin 版本 -->
         <spring-boot-admin.version>2.7.4</spring-boot-admin.version>
         <!-- Spring Cloud 版本 -->
@@ -27,25 +27,25 @@
         <!-- Spring Cloud Alibaba 版本 -->
         <spring-cloud-alibaba.version>2021.0.5.0</spring-cloud-alibaba.version>
 
-        <!-- MyBatis Plus 版本 -->
-        <mybatis-plus.version>3.5.2</mybatis-plus.version>
+        <!-- MyBatis Plus 版本（3.5.5 稳定版，保留完整 InnerInterceptor，JDK 8+） -->
+        <mybatis-plus.version>3.5.5</mybatis-plus.version>
 
         <!-- P6Spy SQL 日志打印工具版本 -->
         <p6spy.version>3.9.1</p6spy.version>
-        <!-- Fastjson JSON 处理库版本 -->
-        <fastjson.version>2.0.16</fastjson.version>
+        <!-- Fastjson JSON 处理库版本（2.0.54 最新，JDK 8+） -->
+        <fastjson.version>2.0.54</fastjson.version>
 
         <!-- Google 相关工具版本 -->
         <google-linkedhashmap.version>1.4.2</google-linkedhashmap.version>
-        <google-guava.version>20.0</google-guava.version>
+        <google-guava.version>31.1-jre</google-guava.version>
         <!-- 用户代理解析工具版本 -->
         <user-agent-utils.version>1.21</user-agent-utils.version>
 
         <!-- 验证码工具版本 -->
         <kaptcha.version>2.3.2</kaptcha.version>
 
-        <!-- Apache Commons 工具库版本 -->
-        <commons-io.version>2.15.0</commons-io.version>
+        <!-- Apache Commons 工具库版本（Commons IO 2.16.1 JDK 8+） -->
+        <commons-io.version>2.16.1</commons-io.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <commons-collections4.version>4.4</commons-collections4.version>
         <commons-codec.version>1.13</commons-codec.version>
@@ -55,8 +55,8 @@
 
         <!-- Sa-Token 权限认证框架版本 -->
         <sa-token.version>1.37.0</sa-token.version>
-        <!-- Hutool 工具库版本 -->
-        <hutool.version>5.8.21</hutool.version>
+        <!-- Hutool 工具库版本（5.8.34 最新，JDK 8+） -->
+        <hutool.version>5.8.34</hutool.version>
 
         <!-- Velocity 模板引擎版本 -->
         <velocity-engine-core.version>2.3</velocity-engine-core.version>
@@ -65,14 +65,14 @@
         <bcprov.version>1.59</bcprov.version>
         <!-- jmh 基准测试 -->
         <jmh.version>1.21</jmh.version>
-        <!-- Netty -->
-        <netty.version>4.1.42.Final</netty.version>
+        <!-- Netty（4.1.118 最新，JDK 8+） -->
+        <netty.version>4.1.118.Final</netty.version>
         <!-- slf4j-log4j12 漏洞修复 slf4j-log4j12 依赖替换为 slf4j-reload4j 依赖。 -->
         <slf4j-reload4j.version>1.7.36</slf4j-reload4j.version>
-        <!-- zookeeper -->
-        <zookeeper.version>3.8.6</zookeeper.version>
-        <!-- zookeeper- curator-framework -->
-        <zookeeper-curator.version>4.2.0</zookeeper-curator.version>
+        <!-- zookeeper（3.9.5 最新，JDK 8+） -->
+        <zookeeper.version>3.9.5</zookeeper.version>
+        <!-- zookeeper curator（5.9.0 最新，JDK 8+） -->
+        <zookeeper-curator.version>5.9.0</zookeeper-curator.version>
     </properties>
 
     <!-- 依赖管理 -->
