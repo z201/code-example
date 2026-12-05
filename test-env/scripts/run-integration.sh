@@ -206,15 +206,35 @@ set +e
 cd "${PROJECT_ROOT}"
 
 # 构建默认 -D 参数（按 base profile）
-# 注意：不再覆盖 spring.datasource.url — URL 由模块自己的 application-test.yml 决定（含库名）
-# run-integration.sh 只传 host/port/username/password 单独参数，覆盖模块 yaml 里的变量
+# 最简方案：run-integration.sh 直接传完整 URL，绕过占位符解析问题
+# 数据库名按模块自动匹配（通过 mysql.database 单独传递）
 MVN_D_ARGS=""
 for p in "${PROFILES[@]}"; do
   case "$p" in
-    mysql)     MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root -Dmysql.host=127.0.0.1 -Dmysql.port=3307" ;;
-    redis)     MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380 -Dredis.host=127.0.0.1 -Dredis.port=6380" ;;
-    zookeeper) MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182 -Dzookeeper.curator.connectString=127.0.0.1:2182 -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182" ;;
-    all)       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root -Dmysql.host=127.0.0.1 -Dmysql.port=3307 -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380 -Dredis.host=127.0.0.1 -Dredis.port=6380 -Dzookeeper.address=127.0.0.1:2182 -Dzookeeper.curator.connectString=127.0.0.1:2182 -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182" ;;
+    mysql)
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
+      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
+      ;;
+    redis)
+      MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380"
+      MVN_D_ARGS+=" -Dredis.host=127.0.0.1 -Dredis.port=6380"
+      ;;
+    zookeeper)
+      MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182"
+      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=127.0.0.1:2182"
+      MVN_D_ARGS+=" -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182"
+      ;;
+    all)
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
+      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
+      MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380"
+      MVN_D_ARGS+=" -Dredis.host=127.0.0.1 -Dredis.port=6380"
+      MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182"
+      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=127.0.0.1:2182"
+      MVN_D_ARGS+=" -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=2182"
+      ;;
   esac
 done
 
