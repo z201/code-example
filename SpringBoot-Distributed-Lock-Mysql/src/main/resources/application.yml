@@ -9,6 +9,18 @@ spring:
     resources:
       add-mappings: false # 关闭资源映射
 
+# 中间件 host/port 默认值（compose 内部网络容器名）
+# run-integration.sh 用 -Dmysql.host/-Dmysql.port 等覆盖
+mysql:
+  host: mysql
+  port: 3306
+redis:
+  host: redis
+  port: 6379
+zookeeper:
+  host: zookeeper
+  port: 2181
+
 server:
   port: 9004
   servlet:
