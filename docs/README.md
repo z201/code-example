@@ -10,13 +10,14 @@
 ## 分布式锁场景
 
 > 同一个命题（"如何实现分布式互斥锁"）的 4 种技术方案横向对比。
+> 场景总览（含选型矩阵）见 [distributed-lock/README.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock/README.md)。
 
 | 模块 | 调研文档 | 中间件 |
 |------|----------|--------|
-| SpringBoot-Distributed-Lock-Mysql | 📝 TODO | MySQL |
-| SpringBoot-Distributed-Lock-Redis | 📝 TODO | Redis |
-| SpringBoot-Distributed-Lock-Zookeeper | 📝 TODO | Zookeeper |
-| SpringBoot-Distributed-Lock-Zookeeper-Curator | 📝 TODO | Zookeeper Curator |
+| SpringBoot-Distributed-Lock-Mysql | ✅ [mysql.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock/mysql.md) | MySQL |
+| SpringBoot-Distributed-Lock-Redis | ✅ [redis.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock/redis.md) | Redis |
+| SpringBoot-Distributed-Lock-Zookeeper | ✅ [zookeeper.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock/zookeeper.md) | Zookeeper |
+| SpringBoot-Distributed-Lock-Zookeeper-Curator | ✅ [curator.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock/curator.md) | Zookeeper Curator |
 
 ---
 
