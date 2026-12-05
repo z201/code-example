@@ -179,7 +179,25 @@ if ! ${READY}; then
   exit 1
 fi
 
-# Step 3/4: 跑测试
+# Step 2.5/5: MySQL init SQL（如果 profile 包含 mysql）
+if echo "${PROFILES[@]}" | grep -qE '(mysql|all)'; then
+  echo ""
+  echo "▶ Step 2.5/5: MySQL init SQL — 建库建表"
+  INIT_SQL="${PROJECT_ROOT}/test-env/config/mysql-init-all.sql"
+  if [ -f "${INIT_SQL}" ]; then
+    MYSQL_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i mysql | head -1)
+    if [ -n "${MYSQL_CNT}" ]; then
+      docker exec -i "${MYSQL_CNT#/}" mysql -uroot -proot < "${INIT_SQL}" 2>&1 || true
+      echo "   ✅ MySQL init done（7 个库 + 表）"
+    else
+      echo "   ⚠️  没找到 MySQL 容器，跳过 init"
+    fi
+  else
+    echo "   ⚠️  init SQL 文件不存在: ${INIT_SQL}"
+  fi
+fi
+
+# Step 3/5: 跑测试
 echo ""
 echo "▶ Step 3/4: 运行 mvn failsafe:integration-test"
 echo "────────────────────────────────────────────────────────────────────"

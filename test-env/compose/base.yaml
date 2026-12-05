@@ -31,7 +31,6 @@ services:
       --collation-server=utf8mb4_unicode_ci
     volumes:
       - mysql-base-data:/var/lib/mysql
-      - ./test-env/config/mysql-init-all.sql:/docker-entrypoint-initdb.d/01-init-all.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
       interval: 5s
