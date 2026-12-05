@@ -228,15 +228,21 @@ MYSQL_DB="${MYSQL_DB:-distributed_lock_mysql}"
 # 构建默认 -D 参数（按 base profile）
 # 最简方案：run-integration.sh 直接传完整 URL，绕过占位符解析问题
 # 数据库名按模块自动匹配（通过 mysql.database 单独传递）
+# 密码/端口说明：
+#   run-integration.sh 自己起的临时栈 MySQL 端口 3307、root 密码 root（compose base.yaml 定义）
+#   如果要连外部 MySQL（如准生产 3306，密码 123456），需设置环境变量：
+#     MYSQL_PORT=3306 MYSQL_PASSWORD=123456 ./run-integration.sh --module XXX
+MYSQL_PASSWORD="${MYSQL_PASSWORD:-root}"
+MYSQL_PORT="${MYSQL_PORT:-3307}"
 MVN_D_ARGS=""
 for p in "${PROFILES[@]}"; do
   case "$p" in
     mysql)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
-      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
-      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
-      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
+      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
+      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=${MYSQL_PORT}"
       ;;
     redis)
       MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380"
@@ -249,10 +255,10 @@ for p in "${PROFILES[@]}"; do
       ;;
     all)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
-      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3307/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${MYSQL_DB:-distributed_lock_mysql}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
-      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=root"
-      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=3307"
+      MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
+      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=${MYSQL_PORT}"
       MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=6380"
       MVN_D_ARGS+=" -Dredis.host=127.0.0.1 -Dredis.port=6380"
       MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:2182"
