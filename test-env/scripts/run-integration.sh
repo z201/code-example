@@ -205,6 +205,26 @@ echo "────────────────────────�
 set +e
 cd "${PROJECT_ROOT}"
 
+# ── MYSQL_DB — 模块→数据库名映射（构建 MVN_D_ARGS 前解析） ──
+# 覆盖顺序: 环境变量 > 模块匹配 > 默认值 distributed_lock_mysql
+MYSQL_DB="${MYSQL_DB:-}"
+if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
+  case "${MODULE_NAME}" in
+    SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="distributed_lock_mysql" ;;
+    SpringBoot-Redis-Cache-Breakdown)     MYSQL_DB="redis_cache_breakdown" ;;
+    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="docker_dynamic_data" ;;
+    SpringBoot-Mybatis-Audit)             MYSQL_DB="docker_mybatis_audit" ;;
+    SpringBoot-Mybatis-Batch)             MYSQL_DB="docker_mybatis_batch" ;;
+    SpringBoot-Mybatis-Explain)           MYSQL_DB="docker_mybatis_explain" ;;
+    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="docker_mybatis_snowflake" ;;
+    SpringBoot-Mysql-Redis)               MYSQL_DB="docker_app" ;;
+    SpringBoot-Test-Mock)                 MYSQL_DB="spring_test_mock" ;;
+    *)                                    MYSQL_DB="distributed_lock_mysql" ;;
+  esac
+fi
+MYSQL_DB="${MYSQL_DB:-distributed_lock_mysql}"
+[ -n "${MODULE_NAME}" ] && echo "🗄️  MYSQL_DB=${MYSQL_DB}"
+
 # 构建默认 -D 参数（按 base profile）
 # 最简方案：run-integration.sh 直接传完整 URL，绕过占位符解析问题
 # 数据库名按模块自动匹配（通过 mysql.database 单独传递）
