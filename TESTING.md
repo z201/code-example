@@ -263,17 +263,30 @@ ssh root@192.168.31.161 '
 
 ---
 
-## 8. Phase 4：PostgreSQL 兼容性（规划中）
+## 8. Phase 4：多 DB 适配 + 补强补全（规划中）
 
-当前 Phase 3 完成后启动：
+> 触发条件: Phase 3 commit `feb0d4f` 之后启动
+> 优先级: PostgreSQL 深化（P4-1~P4-5）> Phase 3 遗留补强（P4-6~P4-A）
 
-| Step | 任务 |
-|---|---|
-| P4-1 | 扫描 MyBatis XML 的 MySQL 专属 SQL（`AUTO_INCREMENT` / 反引号 / `LIMIT` / `IF NOT EXISTS` / `ENGINE=InnoDB`） |
-| P4-2 | compose override 加 postgres 服务 |
-| P4-3 | PostgreSQL init SQL（与 mysql-init-all.sql 一一对应） |
-| P4-4 | run-integration.sh 加 `--db mysql\|postgres` 参数 + DataSource 抽象 |
-| P4-5 | 每个 MySQL 模块的 PostgreSQL IntegrationTCase |
+### PostgreSQL 兼容性（P4-1 ~ P4-5）
+
+| Step | 任务 | 类型 |
+|---|---|---|
+| P4-1 | 调研: MyBatis XML MySQL 专属 SQL 扫描（`AUTO_INCREMENT` / 反引号 / `LIMIT` / `IF NOT EXISTS` / `ENGINE=InnoDB`） | 调研 |
+| P4-2 | compose override 加 postgres 服务 | 基建 |
+| P4-3 | PostgreSQL init SQL（与 `mysql-init-all.sql` 一一对应） | 基建 |
+| P4-4 | run-integration.sh 加 `--db mysql\|postgres` 参数 + DataSource 抽象 | SOP |
+| P4-5 | 9 个 MySQL 模块的 PostgreSQL IntegrationTCase | 测试 |
+
+### Phase 3 遗留补强（P4-6 ~ P4-A）
+
+| Step | 任务 | 来源 | 优先级 |
+|---|---|---|---|
+| P4-6 | **Mysql-Redis 补 IntegrationTCase** — module-profiles.yaml 声明 `mysql redis` 但无真实测试 | Phase 3 功能缺失 | 🟢 Quick Win |
+| P4-7 | Redis-Delayed-Queue IntegrationTCase（可选，当前 L1 Mock 已够） | Phase 3 可选补强 | 🟢 Low |
+| P4-8 | Lucene IntegrationTCase 远程验证（无中间件，本地跑通即可） | Phase 3 可选补强 | 🟢 Low |
+| P4-9 | **GitHub Dependabot 3 漏洞**（2 high + 1 moderate，未明确影响面） | Phase 3 安全收尾 | 🟢 Low |
+| P4-A | IDE JDK 同步（IntelliJ / VS Code → `~/.sdkman/candidates/java/current`） | 手动配置 | 🟢 Quick Win |
 
 ---
 
