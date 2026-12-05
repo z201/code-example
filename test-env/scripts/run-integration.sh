@@ -111,6 +111,11 @@ fi
 # ── PROJECT_NAME ──
 PROJECT_NAME=${PROJECT_NAME:-example-test-$(date +%s)}
 
+# ── REPORTS_ROOT — 测试报告统一收集目录，区分项目 ──
+REPORTS_ROOT="${REPORTS_ROOT:-/home/workspace/reports}"
+REPORTS_DIR="${REPORTS_ROOT}/$(basename "${PROJECT_ROOT}")"
+REPORT_TS=$(date +%Y%m%d_%H%M%S)
+
 # ── 构建 compose 命令 ──
 PROFILE_ARGS=""
 for p in "${PROFILES[@]}"; do
@@ -137,6 +142,7 @@ echo "  🚀  code-example 集成测试 SOP"
 echo "  PROJECT_NAME: ${PROJECT_NAME}"
 echo "  profiles:      ${PROFILES[*]}"
 [ -n "${OVERRIDE}" ] && echo "  override:      ${OVERRIDE}.yaml"
+echo "  📦  reports:    ${REPORTS_DIR}"
 echo "═══════════════════════════════════════════════════════════════════"
 
 # Step 1/4: 起栈
@@ -214,9 +220,55 @@ set -e
 
 echo "────────────────────────────────────────────────────────────────────"
 
-# Step 4/4: 销毁栈
+# Step 4/5: 收集测试报告到统一目录
 echo ""
-echo "▶ Step 4/4: 销毁栈 (保留 target/ 报告)"
+echo "▶ Step 4/5: 收集测试报告 → ${REPORTS_DIR}"
+echo "────────────────────────────────────────────────────────────────────"
+
+# 支持两种模式：单模块模式（--module X）或全量模式（无 --module）
+if [ -n "${MODULE_NAME}" ]; then
+  TARGET_MODULES=("${MODULE_NAME}")
+else
+  # 扫描所有带 failsafe 报告的子模块
+  TARGET_MODULES=()
+  for dir in ${PROJECT_ROOT}/*/target/failsafe-reports; do
+    [ -d "${dir}" ] && TARGET_MODULES+=("$(basename $(dirname $(dirname ${dir})))")
+  done
+fi
+
+COLLECTED=0
+for mod in "${TARGET_MODULES[@]}"; do
+  MOD_TARGET="${PROJECT_ROOT}/${mod}/target"
+  if [ ! -d "${MOD_TARGET}" ]; then
+    continue
+  fi
+
+  # 报告落盘结构：REPORTS_DIR/<module>/<timestamp>/
+  DEST="${REPORTS_DIR}/${mod}/${REPORT_TS}"
+  mkdir -p "${DEST}"
+
+  MOD_COLLECTED=0
+  if [ -d "${MOD_TARGET}/failsafe-reports" ]; then
+    cp -r "${MOD_TARGET}/failsafe-reports" "${DEST}/" 2>/dev/null && MOD_COLLECTED=$((MOD_COLLECTED + 1))
+  fi
+  if [ -d "${MOD_TARGET}/site/jacoco" ]; then
+    mkdir -p "${DEST}/jacoco"
+    cp -r "${MOD_TARGET}/site/jacoco" "${DEST}/jacoco/" 2>/dev/null && MOD_COLLECTED=$((MOD_COLLECTED + 1))
+  fi
+
+  if [ ${MOD_COLLECTED} -gt 0 ]; then
+    echo "   ✅ ${mod} → ${DEST}"
+    COLLECTED=$((COLLECTED + 1))
+  fi
+done
+
+if [ ${COLLECTED} -eq 0 ]; then
+  echo "   ⚠️  未找到任何报告"
+fi
+
+# Step 5/5: 销毁栈
+echo ""
+echo "▶ Step 5/5: 销毁栈 (target/ 报告已收集到 ${REPORTS_DIR})"
 ${COMPOSE} down -v 2>&1 | tail -5
 
 # 汇总
@@ -227,9 +279,8 @@ if [ ${TEST_EXIT_CODE} -eq 0 ]; then
 else
   echo "  ❌  BUILD FAILURE (exit code: ${TEST_EXIT_CODE})"
 fi
-echo "  📁  报告: target/failsafe-reports/TEST-*.xml"
-echo "  📊  覆盖率: target/site/jacoco/index.html"
-echo "  🧹  清理旧报告: ./test-env/scripts/cleanup-reports.sh"
+echo "  📦  报告目录: ${REPORTS_DIR}"
+echo "  🧹  清理旧报告: rm -rf ${REPORTS_DIR}/${MODULE_NAME}/<过期timestamp>"
 echo "═══════════════════════════════════════════════════════════════════"
 
 exit ${TEST_EXIT_CODE}
