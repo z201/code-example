@@ -2,7 +2,7 @@ spring:
   redis:
     host: redis
     port: 6379
-    password: root
+    password: ${spring.datasource.password:root}
     database: 0
     lettuce:
       pool:
