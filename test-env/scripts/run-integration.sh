@@ -145,9 +145,10 @@ echo "  profiles:      ${PROFILES[*]}"
 echo "  📦  reports:    ${REPORTS_DIR}"
 echo "═══════════════════════════════════════════════════════════════════"
 
-# Step 1/4: 起栈
+# Step 1/4: 起栈（先 cd PROJECT_ROOT，Docker Compose 相对路径才能正确解析）
 echo ""
 echo "▶ Step 1/4: 起中间件栈"
+cd "${PROJECT_ROOT}"
 ${COMPOSE} up -d 2>&1 | tail -10
 
 # Step 2/4: 等待健康检查
