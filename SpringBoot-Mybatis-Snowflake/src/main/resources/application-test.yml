@@ -1,4 +1,7 @@
 spring:
+  sql:
+    init:
+      mode: never  # H2 在 test scope，禁用 Spring Boot 自动 SQL 初始化（避免 H2 Driver 加载 MySQL URL）
   datasource:
     url: jdbc:mysql://${mysql.host}:${mysql.port}/docker_mybatis_snowflake?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8
     username: root
