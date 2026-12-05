@@ -48,3 +48,6 @@ logs/
 .apk
 
 
+
+# Local workspace (reports, scratch files, analysis artifacts)
+.workspace/
