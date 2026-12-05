@@ -107,12 +107,7 @@
             <version>1.1.8</version>
         </dependency>
 
-        <!-- H2 数据库 -->
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
-        </dependency>
+
     </dependencies>
 
     <build>
