@@ -37,7 +37,7 @@
 
         <!-- Google 相关工具版本 -->
         <google-linkedhashmap.version>1.4.2</google-linkedhashmap.version>
-        <google-guava.version>31.1-jre</google-guava.version>
+        <google-guava.version>33.7.2-jre</google-guava.version>
         <!-- 用户代理解析工具版本 -->
         <user-agent-utils.version>1.21</user-agent-utils.version>
 
