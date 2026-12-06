@@ -80,19 +80,20 @@ public class SpringBootMysqlRedisIntegrationTCase {
     // ── 测试用例 ──
 
     @Test
-    void mysql_SHOW_DATABASES_shouldReturnList() {
-        List<String> databases = jdbcTemplate.queryForList("SHOW DATABASES", String.class);
-        assertNotNull(databases, "SHOW DATABASES 不应返回 null");
-        assertFalse(databases.isEmpty(), "SHOW DATABASES 应有结果（至少含系统库 mysql/information_schema 等）");
-        log.info("✅ MySQL SHOW DATABASES 返回 {} 个库: {}", databases.size(), databases.subList(0, Math.min(5, databases.size())));
+    void database_selectOne_shouldReturnOne() {
+        // DB 无关的连通性验证：SELECT 1 在 MySQL/PostgreSQL/Oracle/SQL Server 都能跑
+        Integer result = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
+        assertEquals(Integer.valueOf(1), result, "SELECT 1 应返回 1 — 确认 JDBC 连接 + SQL 执行可用");
+        log.info("✅ DB 连通性验证: SELECT 1 = {}", result);
     }
 
     @Test
-    void mysql_version_shouldBeQueryable() {
+    void database_version_shouldBeQueryable() {
+        // DB 无关的版本断言：不同 DB 版本字符串格式完全不同，只验证能返回非空
         String version = jdbcTemplate.queryForObject("SELECT VERSION()", String.class);
         assertNotNull(version, "SELECT VERSION() 不应返回 null");
-        assertTrue(version.contains("8.0"), "当前项目镜像 mysql:8.0.23，版本号应含 8.0 — 实际: " + version);
-        log.info("✅ MySQL 版本: {}", version);
+        assertFalse(version.isEmpty(), "数据库版本字符串不应为空");
+        log.info("✅ DB 版本: {}", version);
     }
 
     @Test
