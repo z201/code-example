@@ -22,10 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * SpringBoot-Mysql-Redis 集成测试
  *
- * 前置条件：MySQL + Redis 中间件可达
+ * 前置条件：DB + Redis 中间件可达
  * 运行方式：
  *   run-integration.sh --module SpringBoot-Mysql-Redis
- *   （自动起 MySQL + Redis 临时栈 + failsafe 跑这个类）
+ *   （自动起 DB + Redis 临时栈 + failsafe 跑这个类）
  *
  * 纯 mvn 跑（本地无中间件）：会被 gate() 自动 skip（Assumptions.assumeFalse）
  */
@@ -35,29 +35,29 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SpringBootMysqlRedisIntegrationTCase {
 
     /**
-     * 门禁：MySQL + Redis 双端口可达性检测
+     * 门禁：DB + Redis 双端口可达性检测
      * 不可达 → 整个测试类 skip（Assumptions.assumeFalse）
      * 可达 → 继续执行测试
      */
     @BeforeAll
     static void gate() {
-        String mysqlHost = System.getProperty("mysql.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int mysqlPort = Integer.parseInt(System.getProperty("mysql.port", "3306"));
+        String dbHost = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
+        int dbPort = Integer.parseInt(System.getProperty("db.port", "3306"));
         String redisHost = System.getProperty("spring.redis.host", System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
         int redisPort = Integer.parseInt(System.getProperty("spring.redis.port", "6379"));
 
-        log.info("🔒 门禁检测 MySQL: {}:{} + Redis: {}:{}", mysqlHost, mysqlPort, redisHost, redisPort);
+        log.info("🔒 门禁检测 DB: {}:{} + Redis: {}:{}", dbHost, dbPort, redisHost, redisPort);
 
-        boolean mysqlOk = checkPort(mysqlHost, mysqlPort);
+        boolean dbOk = checkPort(dbHost, dbPort);
         boolean redisOk = checkPort(redisHost, redisPort);
 
-        if (!mysqlOk || !redisOk) {
-            String missing = (!mysqlOk ? "MySQL " : "") + (!redisOk ? "Redis" : "");
+        if (!dbOk || !redisOk) {
+            String missing = (!dbOk ? "MySQL " : "") + (!redisOk ? "Redis" : "");
             log.warn("⚠️  门禁跳过: {} 不可达 — {}", missing,
-                mysqlOk ? "MySQL OK" : "MySQL FAIL, " + (redisOk ? "Redis OK" : "Redis FAIL"));
+                dbOk ? "MySQL OK" : "MySQL FAIL, " + (redisOk ? "Redis OK" : "Redis FAIL"));
             Assumptions.assumeFalse(true, "门禁跳过: " + missing + " 不可达");
         }
-        log.info("✅ MySQL + Redis 都可达，门禁通过");
+        log.info("✅ DB + Redis 都可达，门禁通过");
     }
 
     private static boolean checkPort(String host, int port) {

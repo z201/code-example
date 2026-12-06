@@ -32,14 +32,14 @@ public class SpringBootDistributedLockMysqlIntegrationTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("mysql.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("mysql.port", "3306"));
-        log.info("🔒 门禁检测 MySQL 可达性: {}:{}", host, port);
+        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
+        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
+        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ MySQL 可达，门禁通过");
+            log.info("✅ DB 可达，门禁通过");
         } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: MySQL 不可达 - {}", e.getMessage());
+            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
             Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
         }
     }

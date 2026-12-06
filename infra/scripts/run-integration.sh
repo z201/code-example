@@ -377,6 +377,8 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
       MVN_D_ARGS+=" -Dmysql.host=${MYSQL_HOST_VALUE} -Dmysql.port=${MYSQL_PORT_VALUE}"
+      # DB 无关端口检查变量（所有 IntegrationTCase gate() 统一读 db.host/db.port）
+      MVN_D_ARGS+=" -Ddb.host=${MYSQL_HOST_VALUE} -Ddb.port=${MYSQL_PORT_VALUE}"
       ;;
     postgres)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
@@ -385,9 +387,8 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dspring.datasource.username=postgres -Dspring.datasource.password=${PG_PASSWORD_VALUE}"
       MVN_D_ARGS+=" -Dspring.profiles.active=test-postgres"
       MVN_D_ARGS+=" -Dpostgres.host=${PG_HOST_VALUE} -Dpostgres.port=${PG_PORT_VALUE}"
-      # IntegrationTCase gate() 硬编码读 mysql.host/mysql.port 做端口检查
-      # Socket 连通性是 DB 无关的 — 把 mysql.host/port 也映射到 PG 地址
-      MVN_D_ARGS+=" -Dmysql.host=${PG_HOST_VALUE} -Dmysql.port=${PG_PORT_VALUE}"
+      # DB 无关端口检查变量（所有 IntegrationTCase gate() 统一读 db.host/db.port）
+      MVN_D_ARGS+=" -Ddb.host=${PG_HOST_VALUE} -Ddb.port=${PG_PORT_VALUE}"
       ;;
     redis)
       MVN_D_ARGS+=" -Dspring.redis.host=${REDIS_HOST_VALUE} -Dspring.redis.port=${REDIS_PORT_VALUE}"
