@@ -227,7 +227,10 @@ services:
       - SYS_PTRACE
     cap_add:
       - NET_RAW                        # bash /dev/tcp healthcheck
-    read_only: true
+    # ⚠️ ZK 不能 read_only: true — 官方镜像 entrypoint 会写 /conf/zoo.cfg
+    #   MySQL/Redis rootfs 只读能跑（entrypoint 只读 rootfs，写 data volume）
+    #   ZK entrypoint 在 /conf 目录做 dynamic config 更新，必须可写
+    #   放弃 read_only 安全加固（ZK 协调服务，rootfs 攻击面极小）
     tmpfs:
       - /tmp
 
