@@ -11,6 +11,20 @@
     <name>example-parent</name>
     <description>z201 example project</description>
 
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>z201</name>
+            <url>https://github.com/z201</url>
+        </developer>
+    </developers>
+
     <modules>
         <module>Bom</module>
         <module>Java-Jmh-snowflake</module>
