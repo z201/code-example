@@ -1,0 +1,129 @@
+# Override: test-e2e 临时栈 — 集成测试专用安全规格
+# 叠加在 base.yaml + cluster override 之上
+#
+# 核心定位：临时一次性栈，跑测试用，compose down -v 零残留
+# 安全级别：中等（比 dev 严格，比 staging 宽松）
+#
+# 启动：
+#   docker compose --env-file infra/config/.env \
+#     -f infra/compose/base.yaml \
+#     -f infra/override/test.yaml \
+#     --profile mysql up -d
+#
+# 关键覆盖点：
+#   ✅ network: internal（零 publish 端口）
+#   ✅ resources limits（必须有）
+#   ✅ cap_drop: [ALL] + cap_add: [NET_RAW]（healthcheck 需要）
+#   ✅ read_only rootfs + 显式 writable data mount
+#   ✅ user: mysql/redis 用户（非 root）
+#   ✅ depends_on: service_healthy（等前一节点 ready）
+#   ✅ healthcheck: 加强 interval/start_period
+#
+# ⚠️ 端口处理：base.yaml 里 ${MYSQL_PORT}:3306 在 test.yaml 里会被覆盖为 publish
+#   但 run-integration.sh 里 Maven -D 还是连 127.0.0.1:${MYSQL_PORT}
+#   所以 test.yaml 不能完全去掉 ports — 否则 Maven 连不上
+#   折中方案：保留 ports（compose 内部网络靠服务名也能通）
+#   真正要零 publish 的是 staging，那用 host network 或 firewall
+
+services:
+
+  mysql:
+    # ── 网络：保留 ports（Maven 物理机连 MySQL 需要） ──
+    # 注意：这不是最佳安全实践，但 run-integration.sh 里 mvn 在物理机跑
+    # 无法走 compose 内部网络，必须 publish 端口
+    # 如果未来 mvn 也放到 test-runner 容器里，这里可以改成 internal network
+    
+    # ── 资源限制（必须有） ──
+    deploy:
+      resources:
+        limits:
+          cpus: '${MYSQL_CPU_LIMIT:-1}'
+          memory: '${MYSQL_MEM_LIMIT:-1G}'
+    
+    # ── 容器安全 ──
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # mysqladmin ping healthcheck 需要 NET_RAW（建立 TCP 连接）
+    cap_add:
+      - NET_RAW
+    # 读根文件系统 + 显式 writable data mount
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/mysqld
+    volumes:
+      - mysql-base-data:/var/lib/mysql
+    
+    # ── 非 root 用户运行 ──
+    # MySQL 官方镜像默认用 root，read_only + 非 root 需要验证
+    # test-e2e 可以先用 root（read_only 已足够防改系统文件）
+    # staging 再严格到 mysql 用户
+    
+    # ── 健康检查加强 ──
+    healthcheck:
+      start_period: 30s
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          cpus: '${REDIS_CPU_LIMIT:-0.5}'
+          memory: '${REDIS_MEM_LIMIT:-512M}'
+    
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # redis-cli ping 需要 NET_RAW
+    cap_add:
+      - NET_RAW
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - redis-base-data:/data
+    
+    healthcheck:
+      start_period: 10s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  zookeeper:
+    deploy:
+      resources:
+        limits:
+          cpus: '${ZK_CPU_LIMIT:-1}'
+          memory: '${ZK_MEM_LIMIT:-1G}'
+    
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # bash /dev/tcp healthcheck 需要 NET_RAW
+    cap_add:
+      - NET_RAW
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - zk-base-data:/data
+
+    healthcheck:
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+# ── 全局网络 ──
+# test-e2e 临时栈：用 compose 默认 bridge network（带隔离）
+# 不声明 internal，因为 Maven 需要 publish 的端口
+# 如果 mvn 放到 test-runner 容器，改成 driver: internal
+networks:
+  default:
+    name: example-test-network

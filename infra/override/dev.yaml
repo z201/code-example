@@ -1,0 +1,41 @@
+# Override: dev-local — 本地开发专用（最宽松）
+# 叠加在 base.yaml 之上（可选加 cluster override）
+#
+# 核心定位：开发者本地调试，便利优先
+# 安全级别：最宽松（dev-local 专用，不上生产）
+#
+# 启动：
+#   docker compose --env-file infra/config/.env \
+#     -f infra/compose/base.yaml \
+#     -f infra/override/dev.yaml \
+#     --profile mysql --profile redis up -d
+#
+# 关键覆盖点：
+#   ✅ bind mount data 目录 → 方便 IDE/Navicat 直接查看数据文件
+#   ✅ resources 可缺省（本地开发机器资源充足）
+#   ✅ 不强制 cap_drop / read_only / security_opt（开发者便利）
+#   ✅ bridge network（默认，直接 publish 端口给本地 IDE）
+#   ✅ 可以手动 docker exec -it mysql bash 调试
+
+services:
+
+  mysql:
+    # bind mount data → 开发者可以直接在宿主机查看 MySQL 数据目录
+    # 注意：macOS bind mount 会产生 AppleDouble ._* 垃圾文件
+    # COPYFILE_DISABLE=1 tar czf 可避免（见 BASELINE.md 踩坑速查）
+    volumes:
+      - ./data/dev-mysql:/var/lib/mysql
+
+  redis:
+    volumes:
+      - ./data/dev-redis:/data
+
+  zookeeper:
+    volumes:
+      - ./data/dev-zk:/data
+      - ./data/dev-zk-log:/datalog
+
+# dev-local 不需要指定 network（base.yaml 默认 bridge 即可）
+# 不需要 resources limits（开发者自己管机器资源）
+# 不需要 cap_drop / read_only / security_opt（开发环境便利优先）
+# 如果本地资源确实紧张，可以手动加 --profile all 或修改 .env 的 CPU/MEM 变量

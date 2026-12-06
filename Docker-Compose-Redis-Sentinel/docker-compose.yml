@@ -1,5 +1,20 @@
-version: '3'
-
+# ╔═══════════════════════════════════════════════════════════╗
+# ║  DEPRECATED — 本目录已废弃，请改用 infra/compose/             ║
+# ║                                                                 ║
+# ║  正确用法（单实例）:                                             ║
+# ║    docker compose --env-file infra/config/.env                 ║
+# ║      -f infra/compose/base.yaml                                ║
+# ║      -f infra/override/<dev|test|staging>.yaml                 ║
+# ║      --profile mysql up -d                                     ║
+# ║                                                                 ║
+# ║  集群场景加 cluster override:                                    ║
+# ║    -f infra/compose/redis-cluster.yaml                          ║
+# ║    -f infra/compose/redis-sentinel.yaml                        ║
+# ║    -f infra/compose/zk-cluster.yaml                            ║
+# ║                                                                 ║
+# ║  准生产场景换 env 文件:                                          ║
+# ║    --env-file infra/config/.env.staging                        ║
+# ╚═══════════════════════════════════════════════════════════════╝
 services:
   redis-master:
     image: redis:6.2.17

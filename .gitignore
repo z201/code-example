@@ -55,3 +55,11 @@ logs/
 # Trae MCP local config (project-level mcp.json should never be committed)
 .trae/
 mcp.json
+
+# ════════════════════════════════════════════════════════════════
+# Phase 4: Config as Environment — 本地 .env 文件不进 Git
+# infra/config/.env.example 是模板（提交 Git）
+# infra/config/.env / .env.staging 是本地/准生产实际值（不提交）
+# ════════════════════════════════════════════════════════════════
+infra/config/.env
+infra/config/.env.staging

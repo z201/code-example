@@ -1,64 +1,72 @@
-# code-example 集成测试临时栈 — 基础单实例层
-# 所有中间件单实例，down -v 零残留
+# code-example 集成测试临时栈 — 基础单实例层（变量化）
+# 所有变量来自 infra/config/.env，三场景通过 env 文件切换
 #
-# 启动方式：
-#   单 MySQL:    docker compose -f base.yaml --profile mysql up -d
-#   单 Redis:    docker compose -f base.yaml --profile redis up -d
-#   单 ZK:       docker compose -f base.yaml --profile zookeeper up -d
-#   MySQL+Redis: docker compose -f base.yaml --profile mysql --profile redis up -d
-#   全起:        docker compose -f base.yaml --profile all up -d
+# 启动方式（默认 test-e2e 场景）：
+#   单 MySQL:    docker compose --env-file infra/config/.env -f base.yaml --profile mysql up -d
+#   单 Redis:    docker compose --env-file infra/config/.env -f base.yaml --profile redis up -d
+#   单 ZK:       docker compose --env-file infra/config/.env -f base.yaml --profile zookeeper up -d
+#   全起:        docker compose --env-file infra/config/.env -f base.yaml --profile all up -d
 #
-# 集群场景：加 -f cluster override 文件
-#   Redis 主从:  docker compose -f base.yaml -f redis-cluster.yaml --profile redis up -d
-#   ZK 集群:     docker compose -f base.yaml -f zk-cluster.yaml --profile zookeeper up -d
+# 集群场景：加 -f cluster override 文件（同样读 .env）
+#   Redis 主从:  docker compose --env-file infra/config/.env -f base.yaml -f redis-cluster.yaml --profile redis up -d
+#   ZK 集群:     docker compose --env-file infra/config/.env -f base.yaml -f zk-cluster.yaml --profile zookeeper up -d
 #
-# 端口偏移（与准生产 3306/6379/2181 无冲突）：
-#   mysql: 3307, redis: 6380, zookeeper: 2182
-#   集群 override 会扩展更多端口（redis 6381/6382, zk 2183/2184）
+# 准生产场景：换 env 文件
+#   docker compose --env-file infra/config/.env.staging -f base.yaml --profile mysql up -d
+#
+# 安全场景叠加：加 -f override/<scene>.yaml（test.yaml 补 resources/cap_drop/healthcheck 规格）
 
 services:
 
   mysql:
-    image: mysql:8.0.23
+    image: ${MYSQL_IMAGE}
     profiles: [mysql, all]
     ports:
-      - "3307:3306"
+      - "${MYSQL_PORT}:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: distributed_lock_mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_HOST: "${MYSQL_ROOT_HOST:-%}"
     command: >
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_unicode_ci
+      --character-set-server=${MYSQL_CHARSET}
+      --collation-server=${MYSQL_COLLATION}
     volumes:
       - mysql-base-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 3s
       retries: 30
 
   redis:
-    image: redis:6.2.17
+    image: ${REDIS_IMAGE}
     profiles: [redis, all]
     ports:
-      - "6380:6379"
+      - "${REDIS_PORT}:6379"
+    command: ["redis-server", "--appendonly", "${REDIS_APPENDONLY:-yes}"]
     volumes:
       - redis-base-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a '${REDIS_PASSWORD}' ping 2>/dev/null || redis-cli ping"]
       interval: 3s
       timeout: 2s
       retries: 20
 
   zookeeper:
-    image: zookeeper:3.9.5
+    image: ${ZK_IMAGE}
     profiles: [zookeeper, all]
     ports:
-      - "2182:2181"
+      - "${ZK_PORT}:2181"
+    environment:
+      ZOO_MY_ID: ${ZK_ZOO_ID:-1}
+      ALLOW_ANONYMOUS_LOGIN: ${ZK_ALLOW_ANONYMOUS:-yes}
     volumes:
       - zk-base-data:/data
+    # 健康检查：用 bash /dev/tcp 替代 nc ruok
+    # 原因：test.yaml cap_drop: [ALL] 后 nc 被禁用
+    # bash /dev/tcp 是 bash 内置，无外部依赖
     healthcheck:
-      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 0"]
+      test: ["CMD-SHELL", "(echo ruok; sleep 0.5) > /dev/tcp/localhost/2181 2>/dev/null || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 20
