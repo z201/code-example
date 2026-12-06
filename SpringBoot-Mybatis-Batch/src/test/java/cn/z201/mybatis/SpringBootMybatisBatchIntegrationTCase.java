@@ -10,6 +10,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
@@ -53,6 +54,9 @@ public class SpringBootMybatisBatchIntegrationTCase {
 
     @Autowired
     BatchDao batchDao;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     /** 每个测试前清空表，避免前序污染 */
     @BeforeEach
@@ -195,5 +199,64 @@ public class SpringBootMybatisBatchIntegrationTCase {
         assertTrue(deleted, "deleteById(2) 应返回 affected rows > 0");
         assertEquals(2, count(), "deleteById 删 1 条后 count 应为 2");
         log.info("✅ deleteById: delete one, remaining count=2");
+    }
+
+    // ── Test 8: 空列表 batchInsert — 边界场景（foreach 不执行，不应报错） ──
+
+    @Test
+    @Order(8)
+    void batchInsert_emptyList_shouldNotThrowException() {
+        assertDoesNotThrow(() -> {
+            int affected = tableDataDao.batchInsert(new ArrayList<>());
+            assertEquals(0, affected, "空列表 batchInsert 应返回 0 影响行数");
+        }, "空列表 batchInsert 不应抛异常");
+        assertEquals(0, count(), "空列表不影响表中数据");
+        log.info("✅ batchInsert 空列表: 不报错, affected=0");
+    }
+
+    // ── Test 9: batchSave 超过 MAX_SIZE=500 分片场景（501 条应两批 flush） ──
+    // BatchDao 源码里 MAX_SIZE=500 是注释提示，但 ExecutorType.BATCH 的 flushStatements
+    // 本身会把 accumulated 的语句批量发送；超过单批 flush 的数量应自动分片 flush
+
+    @Test
+    @Order(9)
+    void batchSave_501Rows_shouldPersistAll() {
+        List<TableData> data = mockData(501);
+        long start = System.currentTimeMillis();
+        boolean ok = batchDao.batchSave(data, TableDataDao.class, (mapper, list) -> {
+            mapper.batchInsert((List<TableData>) list);
+        });
+        long elapsed = System.currentTimeMillis() - start;
+
+        assertTrue(ok, "501 条 batchSave 应返回 true");
+        assertEquals(501, count(), "超过 500 条的分片 batchSave 应全部落库");
+        log.info("✅ batchSave 501 条（超 MAX_SIZE）: {}ms, count=501", elapsed);
+    }
+
+    // ── Test 10: insert + updateById + selectById 回读闭环 ──
+    // 原 Batch 只有 insert/select/delete，缺 UPDATE 链路
+
+    @Test
+    @Order(10)
+    void insertThenUpdateByIdThenSelectById_shouldReflectChange() {
+        // 先查 schema 里 TableData 有哪些字段（避免乱设不存在的列）
+        // 用 createTime 字段做更新验证
+        long originalTime = 1000L;
+        TableData inserted = TableData.builder().createTime(originalTime).build();
+        tableDataDao.insert(inserted);
+        assertNotNull(inserted.getId(), "insert 后主键不应为 null");
+
+        // updateById — 只改 createTime 字段
+        long newTime = 9999L;
+        TableData update = new TableData();
+        update.setId(inserted.getId());
+        update.setCreateTime(newTime);
+        tableDataDao.updateById(update);
+
+        // 回读验证
+        TableData found = tableDataDao.selectById(inserted.getId());
+        assertNotNull(found, "selectById 应返回非 null");
+        assertEquals(newTime, found.getCreateTime(), "updateById 后 createTime 应更新为 " + newTime);
+        log.info("✅ Batch UPDATE 闭环: createTime {} → {}", originalTime, newTime);
     }
 }

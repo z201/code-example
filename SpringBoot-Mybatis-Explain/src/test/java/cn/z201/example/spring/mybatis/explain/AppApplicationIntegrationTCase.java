@@ -3,6 +3,7 @@ package cn.z201.example.spring.mybatis.explain;
 import cn.z201.example.spring.mybatis.explain.dao.AccountDao;
 import cn.z201.example.spring.mybatis.explain.entity.Account;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.exceptions.MybatisPlusException;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +15,10 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -249,5 +253,61 @@ public class AppApplicationIntegrationTCase {
         assertNull(found, "deleteById 后 selectById(1) 应返回 null");
         assertEquals(0, accountDao.selectCount(new QueryWrapper<>()), "表应已空");
         log.info("✅ insert→deleteById→selectById null 闭环: OK");
+    }
+
+    // ── Test 10: BlockAttackInnerInterceptor 显式验证 — delete(null) 被拦截抛异常 ──
+    // BeforeEach 里注释说了这个拦截器防全表删/更新，但之前只是注释没断言
+    // 现在显式 assertThrows 证明拦截器真的在工作
+
+    @Test
+    @Order(10)
+    void deleteNull_shouldBeBlockedByBlockAttackInterceptor() {
+        // 插 1 条，确保不是空表特殊情况
+        accountDao.insert(TestTool.create());
+
+        // delete(null) — MyBatis-Plus 会生成 DELETE FROM account（全表删）
+        // BlockAttackInnerInterceptor 应拦截并抛 MybatisPlusException
+        MybatisPlusException ex = assertThrows(MybatisPlusException.class,
+            () -> accountDao.delete(null),
+            "BlockAttackInnerInterceptor 应拦截 delete(null) 全表删除");
+        // 断言消息包含关键字（不同版本消息略有差异，但都包含 prohibition/forbid 类似字眼）
+        String msg = ex.getMessage().toLowerCase();
+        assertTrue(msg.contains("prohibition") || msg.contains("forbid") || msg.contains("block"),
+            "异常消息应包含拦截关键字 — 实际: " + ex.getMessage());
+
+        // 表中数据应完整保留（拦截器不是执行后回滚，而是执行前阻止）
+        assertEquals(1, accountDao.selectCount(new QueryWrapper<>()), "被拦截后表中数据应完整保留");
+        log.info("✅ BlockAttack delete(null) 拦截: {}", ex.getMessage());
+    }
+
+    // ── Test 11: selectBatchIds 批量按主键查（BaseMapper 标准方法） ──
+
+    @Test
+    @Order(11)
+    void selectBatchIds_shouldReturnAllRequestedRecords() {
+        // 插 3 条（id=1,2,3）
+        accountDao.insert(TestTool.create());
+        accountDao.insert(TestTool.create());
+        accountDao.insert(TestTool.create());
+
+        // selectBatchIds — BaseMapper 标准方法
+        List<Account> found = accountDao.selectBatchIds(Arrays.asList(1L, 2L, 3L));
+        assertNotNull(found, "selectBatchIds 不应返回 null");
+        assertEquals(3, found.size(), "查 3 个 id 应返回 3 条记录");
+
+        // 验证每条 id 都命中
+        Set<Long> foundIds = new java.util.HashSet<>();
+        for (Account a : found) {
+            foundIds.add(a.getId());
+            assertNotNull(a.getUsrName(), "每条 usrName 不应为空");
+        }
+        assertTrue(foundIds.containsAll(Arrays.asList(1L, 2L, 3L)),
+            "selectBatchIds 应包含所有请求的 id — 实际: " + foundIds);
+
+        // 扩展：混合存在 + 不存在的 id（id=999 不存在）— 应只返回存在的
+        List<Account> mixed = accountDao.selectBatchIds(Arrays.asList(1L, 999L));
+        assertEquals(1, mixed.size(), "存在 + 不存在 id 混合 → 只返回存在的 1 条");
+
+        log.info("✅ selectBatchIds: 3/3 命中 + 混合 id 过滤不存在");
     }
 }
