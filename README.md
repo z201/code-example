@@ -3,7 +3,7 @@
 
 [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/z201/code-java-example)
 [![Java](https://img.shields.io/badge/Java-1.8-orange.svg)](https://adoptium.net/)
-[![SpringBoot](https://img.shields.io/badge/SpringBoot-2.7.6-green.svg)](https://spring.io/projects/spring-boot)
+[![SpringBoot](https://img.shields.io/badge/SpringBoot-2.7.18-green.svg)](https://spring.io/projects/spring-boot)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](./LICENSE)
 
 本项目是一个综合性的 Java 技术示例集合，涵盖 Spring Boot、Redis、MySQL、Zookeeper 等多个技术领域的实践案例。
@@ -21,9 +21,9 @@ code-java-example/
 │   ├── compose/                  #   骨架层（base + cluster override，全 ${VAR}）
 │   ├── override/                 #   场景差异化层（dev/test/staging 安全规格）
 │   ├── middleware/                #   中间件配置归档（my.cnf / redis.conf / jaas.conf）
-│   ├── config/                    #   环境变量契约 + module-profiles + init SQL
+│   ├── config/                    #   环境变量契约 + module-profiles.yaml
 │   └── scripts/                   #   run-integration.sh + watch-stacks.sh
-└── Docker-Compose-*/ (6个)       # ⚠️ DEPRECATED — 请改用 infra/（头部已加注释）
+└── docs/                          # 调研报告 + 规范文档
 ```
 
 ## 中间件使用情况
@@ -113,10 +113,6 @@ code-java-example/
 | healthcheck | 可简单 | 必须有 + start_period | 同左 + logging rotate |
 | ZK ALLOW_ANON | yes | yes | **no（JAAS）** |
 
-### Docker-Compose-* 老目录（⚠️ DEPRECATED）
-
-6 个 `Docker-Compose-*` 目录已废弃，每个 `docker-compose.yml` 头部加了 DEPRECATED 注释指向 `infra/`。保留作为历史参考，不再维护。
-
 ---
 
 ### 快速启动命令
@@ -151,11 +147,11 @@ docker compose --env-file infra/config/.env.staging \
 docker compose down -v
 ```
 
-## Dockerfile 应用
+## Dockerfile
 
-以下 Spring Boot 模块自带 Dockerfile，可直接构建镜像：
+本项目是技术示例集合，**无生产部署目标**，14 个模块级 Dockerfile 已全部删除。仅保留一份方法论参考模板：
 
-SpringBoot-Distributed-Lock-Mysql · SpringBoot-Distributed-Lock-Redis · SpringBoot-Dynamic-Data-Source · SpringBoot-Mybatis-Audit · SpringBoot-Mybatis-Batch · SpringBoot-Mybatis-Explain · SpringBoot-Mybatis-Snowflake · SpringBoot-Mysql-Redis · SpringBoot-Redis-Bloom · SpringBoot-Redis-Cache-Breakdown · SpringBoot-Redis-Delayed-Queue · SpringBoot-Redis-Scan · SpringBoot-Test-Mock · SpringBoot-WebClient
+- [`infra/Dockerfile.template`](./infra/Dockerfile.template) — 标准模板（openjdk:8-jre-slim · 固定 jar 名 `docker-app.jar` · exec 模式 ENTRYPOINT · 非 root 运行 · cgroup 感知 JVM 参数）
 
 ## 使用指南
 
@@ -208,27 +204,22 @@ cd SpringBoot-Redis-Bloom
 mvn spring-boot:run -Pdev
 ```
 
-### 6. Docker 构建与运行
-```bash
-cd SpringBoot-Mysql-Redis
+### 6. Docker 镜像（方法论参考）
 
-# 构建镜像
-mvn clean package -DskipTests
-docker build -t mysql-redis-example:1.1.0 .
+本项目无生产部署目标，**全部 14 个模块级 Dockerfile 已删除**。如需容器化部署，参考 [`infra/Dockerfile.template`](./infra/Dockerfile.template)，核心要点：
 
-# 运行容器
-docker run -d -p 9004:9004 --name mysql-redis-example mysql-redis-example:1.1.0
-```
+- 固定 jar 名 `docker-app.jar`，避免 `${MODULE}-${VERSION}.jar` 拼写漂移
+- `exec java` 模式 ENTRYPOINT，SIGTERM 直达 JVM
+- 非 root 用户运行 + cgroup 感知 JVM 参数（`${MEM_LIMIT}`）
+- openjdk:8-jre-slim（JRE 而非 JDK，镜像体积小 ~130MB）
 
 ## Maven Profile
 
-| Profile | 说明 | skipTests |
-|---------|------|-----------|
-| local（默认） | 本地开发，跳过测试 | ✅ |
-| dev | 运行单元测试 | ❌ |
-| integration-test | 仅运行集成测试 | 单元测试跳过 |
-| test | 运行全部测试 | ❌ |
-| prod | 生产环境，跳过测试 | ✅ |
+| Profile | `spring.profiles.active` | 说明 |
+|---------|--------------------------|------|
+| dev | dev | 只跑单元测试（本地日常开发） |
+| integration-test | test | 只跑集成测试（配合 `infra/scripts/run-integration.sh`） |
+| test | test | 全跑（CI 用） |
 
 ## 许可证
 
