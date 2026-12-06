@@ -1,9 +1,8 @@
 spring:
+  sql:
+    init:
+      mode: never
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${mysql.host}:${mysql.port}/distributed_lock_mysql?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    password: ${spring.datasource.password:root}
     hikari:
       minimum-idle: 5
       maximum-pool-size: 15
