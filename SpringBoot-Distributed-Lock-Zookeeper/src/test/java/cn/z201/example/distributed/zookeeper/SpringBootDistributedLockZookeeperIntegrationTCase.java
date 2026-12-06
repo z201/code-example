@@ -135,14 +135,22 @@ public class SpringBootDistributedLockZookeeperIntegrationTCase {
         pool.shutdown();
 
         // EPHEMERAL 节点依赖服务端异步清理 — retry 循环替代单次 sleep
+        // ZK session close → 服务端异步 delete EPHEMERAL → watcher 通知客户端
+        // 在高负载远程环境下可能需要 2-3 秒才能完全清理
         List<String> remaining = Collections.emptyList();
-        for (int retry = 0; retry < 5; retry++) {
-            Thread.sleep(200);
+        int retries = 0;
+        for (int retry = 0; retry < 10; retry++) {
+            Thread.sleep(500);
+            retries++;
             remaining = zkClient.getChildren("/LOCKS", false);
-            if (remaining.isEmpty()) break;
+            if (remaining.isEmpty()) {
+                log.info("✅ ZK /LOCKS 清理成功（retry {} 次）", retries);
+                break;
+            }
+            log.warn("⏳ ZK /LOCKS 仍有 {} 个节点未清理，retry {}", remaining.size(), retries);
         }
         assertTrue(remaining.isEmpty(),
-            "所有锁 close 后 /LOCKS 应为空 — 剩余: " + remaining);
+            "所有锁 close 后 /LOCKS 应为空 — retry " + retries + " 次后仍有: " + remaining);
         log.info("✅ ZK 锁清理: /LOCKS 节点已清空");
     }
 }
