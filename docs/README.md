@@ -10,7 +10,7 @@
 
 | 场景 | 报告 | 覆盖模块 | 状态 |
 |------|------|----------|------|
-| **分布式锁**（4 种方案横向对比） | [distributed-lock.md](file:///Users/zengqingfeng/opt/code-java-example/docs/distributed-lock.md) | Distributed-Lock-Mysql / Redis / Zookeeper / Curator | ✅ 2026-12-06 |
+| **分布式锁**（4 种方案横向对比） | [distributed-lock.md](distributed-lock.md) | Distributed-Lock-Mysql / Redis / Zookeeper / Curator | ✅ 2026-12-06 |
 | MyBatis 增强 | 📝 TODO | Mybatis-Audit / Batch / Explain / Snowflake / Dynamic-Data-Source | — |
 | Redis 组件 | 📝 TODO | Redis-Bloom / Cache-Breakdown / Delayed-Queue / Geo / Scan / Redisson | — |
 | 无中间件 SpringBoot 特性 | 📝 TODO | Aop-Log / Blocking-Queue / Email / JMH / Lucene / Mdc-Log / Scheduling-Tasks / WebClient | — |
@@ -20,7 +20,8 @@
 
 ## 模板
 
-- [TEMPLATE.md](file:///Users/zengqingfeng/opt/code-java-example/docs/TEMPLATE.md) — 调研文档模板（标准块 + 逻辑块）
+- [TEMPLATE.md](TEMPLATE.md) — 调研文档模板（标准块 + 逻辑块）
+- [SPEC.md](SPEC.md) — 文档规范本身（链接规则 + 可复现性 + 理工科通用规范）
 
 ---
 
@@ -38,5 +39,5 @@
 
 - 新增场景调研：从 TEMPLATE.md 复制 → 填充 → 回到本文件加一行
 - 已有报告更新：直接改，末尾变更记录追加一条
-- 不要重复 SOP 命令（已在 [.workspace/BASELINE.md §4](file:///Users/zengqingfeng/opt/code-java-example/.workspace/BASELINE.md#4-集成测试-sop) 统一管理）
+- 不要重复 SOP 命令（已在 test-env/scripts/run-integration.sh 统一管理）
 - 不要贴大段代码（组件名 + 职责即可）
