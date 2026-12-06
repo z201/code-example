@@ -22,22 +22,17 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 class SpringBootDelayedMessageQueueIntegrationTCase {
 
-    @Autowired(required = false)
+    @Autowired
     private DelayOrderImpl delayOrder;
 
-    @Autowired(required = false)
+    @Autowired
     private AppController controller;
 
     @Test
     void contextLoads_ok() {
         // Spring Context 启动成功 = WebFlux + 自定义 Bean 装配正常
-        // required = false 让 @RestController 也能注入（某些配置下 Controller 扫描路径不同）
-        assertNotNull(delayOrder, "DelayOrderImpl @Component 应被扫描装配");
-    }
-
-    @Test
-    void controller_bean_injected() {
-        // AppController @RestController — Spring MVC/WebFlux 路由注册
-        assertNotNull(controller, "AppController 应被 @ComponentScan 装配");
+        // 强依赖：DelayOrderImpl / AppController 任一没装上去 → Context 直接 BeanCreationException
+        assertNotNull(delayOrder);
+        assertNotNull(controller);
     }
 }
