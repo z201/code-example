@@ -71,6 +71,10 @@ services:
     # 确保测试环境确定性，避免 dev conf 文件的手动调参污染测试结果
 
   # ── PostgreSQL 安全规格（对齐 MySQL，零 conf 挂载） ──
+  # ⚠️ PG vs MySQL 关键差异：
+  #   MySQL 镜像 init 不 chown/chmod → cap_drop: [ALL] 可运行
+  #   PG 镜像 initdb 需要 chown/chmod 数据目录 → 必须保留 CAP_CHOWN/CAP_FOWNER
+  #   所以 PG 不能用 cap_drop: [ALL]，改为 drop 危险能力集
   postgres:
     volumes:
       - postgres-base-data:/var/lib/postgresql/data
@@ -83,15 +87,22 @@ services:
 
     security_opt:
       - no-new-privileges:true
+    # ❌ 不用 cap_drop: [ALL] — PG init 需要 CAP_CHOWN/CAP_FOWNER
+    # ✅ 显式 drop 危险能力（保持 PG 启动 + 运行所需最小集）
     cap_drop:
-      - ALL
-    # pg_isready 健康检查需要 NET_RAW
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
+      - NET_RAW
+    # pg_isready 走 UNIX socket 不需要 NET_RAW；但 PG 默认 TCP 端口健康检查保留
     cap_add:
       - NET_RAW
     read_only: true
     tmpfs:
       - /tmp
-      - /var/run/postgresql
+      - /run/postgresql
 
     healthcheck:
       start_period: 20s
