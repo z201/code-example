@@ -20,7 +20,7 @@
 # 三场景 conf/volumes 策略（硬规则）：
 #   dev-local:    bind mount conf + bind mount data（便利优先）
 #   test-e2e:     ❌ 零 conf（纯 command + env）+ named volume（零残留）
-#   staging:      ❌ 零 conf（纯 command + env）+ named volume + :z SELinux
+#   staging:      ❌ 零 conf（纯 command + env）+ named volume
 #                 ⚠️ ZK JAAS 例外 — DigestLoginModule 必须文件
 #                    通过 JVM env 变量 -Djava.security.auth.login.config=
 #                    无法用环境变量直接传递，必须挂载 jaas.conf 文件
@@ -28,8 +28,9 @@
 # 关键覆盖点：
 #   ✅ resources: limits + reservations（必须有）
 #   ✅ cap_drop: [ALL] + cap_add: [NET_RAW]（healthcheck 需要）
-#   ✅ read_only rootfs + writable named volume（:z SELinux label for OpenEuler）
-#   ✅ no-new-privileges + seccomp profile
+#   ✅ read_only rootfs + writable named volume
+#   ✅ no-new-privileges:true（security_opt）
+#   ✅ seccomp: 不显式声明 → Docker daemon 默认 profile（已启用）
 #   ✅ logging: json-file + max-size + rotate（日志不落盘爆）
 #   ✅ ZK ALLOW_ANONYMOUS=no + 挂载 JAAS conf（唯一的 conf 文件例外）
 #   ✅ MYSQL_ROOT_HOST=localhost（限制远程 root）
@@ -55,7 +56,10 @@ services:
     # ── 容器安全基线 ──
     security_opt:
       - no-new-privileges:true
-    seccomp: default                   # 顶层 key：Docker daemon 默认 seccomp profile
+      # ⚠️ seccomp 不写 = Docker daemon 默认（已启用 seccomp profile）
+      #    不要写 seccomp=default / seccomp:default
+      #    compose spec: seccomp 只支持 unconfined 或文件路径
+      #    想禁用才写 seccomp=unconfined；想自定义才写 seccomp=/path/to.json
     cap_drop:
       - ALL
     cap_add:
@@ -98,7 +102,7 @@ services:
 
     security_opt:
       - no-new-privileges:true
-    seccomp: default
+      # seccomp: 同上，不写 = daemon 默认
     cap_drop:
       - ALL
     cap_add:
@@ -150,7 +154,7 @@ services:
 
     security_opt:
       - no-new-privileges:true
-    seccomp: default
+      # seccomp: 同上
     cap_drop:
       - ALL
     cap_add:
