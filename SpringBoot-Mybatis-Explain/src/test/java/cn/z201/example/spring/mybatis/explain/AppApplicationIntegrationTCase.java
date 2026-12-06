@@ -205,15 +205,16 @@ public class AppApplicationIntegrationTCase {
         }
 
         // eq + like 组合查询
+        // 注意：Jfairy 生成的中国姓名本身可能碰巧包含 "张"，所以命中总数可能 > 10
+        // 但加了 "张" 前缀的 10 条肯定能命中（下限 10），上限不超过 20（总共只插了 20 条）
         List<Account> result = accountDao.selectList(
             new QueryWrapper<Account>()
                 .eq("is_enable", true)
                 .like("usr_name", "张")
         );
-        // 结果不应超过 10（只有加了 "张" 前缀的），也不应多于 20（不会超过 is_enable=true 的总数）
-        assertTrue(result.size() >= 1 && result.size() <= 10,
-            "eq+like 组合应只命中包含 '张' 的，size=" + result.size() + " 应在 [1,10]");
-        // 验证每条命中记录都符合两个条件
+        assertTrue(result.size() >= 10 && result.size() <= 20,
+            "eq+like 组合应命中加了 '张' 前缀的至少 10 条，size=" + result.size() + " 应在 [10,20]");
+        // 验证每条命中记录都符合两个条件（内容断言比数量范围更可靠）
         for (Account a : result) {
             assertTrue(Boolean.TRUE.equals(a.getIsEnable()), "is_enable 应为 true");
             assertTrue(a.getUsrName().contains("张"), "usrName 应包含 '张' — 实际: " + a.getUsrName());
