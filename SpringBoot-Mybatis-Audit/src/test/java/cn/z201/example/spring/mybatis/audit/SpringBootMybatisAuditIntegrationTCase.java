@@ -31,7 +31,7 @@ public class SpringBootMybatisAuditIntegrationTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("mysql.host", "127.0.0.1");
+        String host = System.getProperty("mysql.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
         int port = Integer.parseInt(System.getProperty("mysql.port", "3306"));
         log.info("🔒 门禁检测 MySQL 可达性: {}:{}", host, port);
         try (Socket s = new Socket()) {

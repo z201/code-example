@@ -41,9 +41,9 @@ public class SpringBootMysqlRedisIntegrationTCase {
      */
     @BeforeAll
     static void gate() {
-        String mysqlHost = System.getProperty("mysql.host", "127.0.0.1");
+        String mysqlHost = System.getProperty("mysql.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
         int mysqlPort = Integer.parseInt(System.getProperty("mysql.port", "3306"));
-        String redisHost = System.getProperty("spring.redis.host", "127.0.0.1");
+        String redisHost = System.getProperty("spring.redis.host", System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
         int redisPort = Integer.parseInt(System.getProperty("spring.redis.port", "6379"));
 
         log.info("🔒 门禁检测 MySQL: {}:{} + Redis: {}:{}", mysqlHost, mysqlPort, redisHost, redisPort);

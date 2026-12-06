@@ -34,7 +34,7 @@ public class SpringBootRedisCacheBreakdownIntegrationTCase {
     /** 门禁：Redis 可达（只检查 Redis） */
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("redis.host", "127.0.0.1");
+        String host = System.getProperty("redis.host", System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
         int port = Integer.parseInt(System.getProperty("redis.port", "6379"));
         log.info("🔒 门禁检测 Redis 可达性: {}:{}", host, port);
         try (Socket s = new Socket()) {

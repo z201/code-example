@@ -52,7 +52,7 @@ public class SpringBootDistributedLockZookeeperCuratorIntegrationTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("zookeeper.host", "127.0.0.1");
+        String host = System.getProperty("zookeeper.host", System.getenv().getOrDefault("ZK_HOST", "127.0.0.1"));
         int port = Integer.parseInt(System.getProperty("zookeeper.port", "2181"));
         log.info("🔒 门禁检测 Zookeeper 可达性: {}:{}", host, port);
         try (Socket s = new Socket()) {
