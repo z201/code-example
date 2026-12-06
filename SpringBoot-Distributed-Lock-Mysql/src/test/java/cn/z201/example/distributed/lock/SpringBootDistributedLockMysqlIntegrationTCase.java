@@ -141,4 +141,72 @@ public class SpringBootDistributedLockMysqlIntegrationTCase {
         assertTrue(Boolean.TRUE.equals(rightUnlock), "正确 value 解锁应成功");
         log.info("✅ MySQL unlock 归属校验: wrong value 被拒绝");
     }
+
+    // ── Test 4: 高并发压测 — 100 线程抢锁 + FOR UPDATE 行锁不超时不死锁 ──
+
+    @Test
+    @Order(4)
+    void lock_stress_100Threads_shouldStillBeMutexAndNotDeadlock() throws InterruptedException {
+        String key = "stress:" + UUID.randomUUID();
+        int threadCount = 100;
+
+        // 先预插入一条（让 FOR UPDATE 有行可锁）
+        lockTool.lock(key, UUID.randomUUID().toString());
+        // 删掉（让 100 线程从零开始竞争）
+        jdbcTemplate.update("DELETE FROM distributed_lock WHERE lock_id = ?", key);
+
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger failCount = new AtomicInteger(0);
+        AtomicInteger timeoutCount = new AtomicInteger(0);
+        AtomicInteger deadlockCount = new AtomicInteger(0);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+
+        long startMs = System.currentTimeMillis();
+
+        for (int i = 0; i < threadCount; i++) {
+            pool.execute(() -> {
+                String myValue = UUID.randomUUID().toString();
+                try {
+                    // 100 线程同时 INSERT 竞争（唯一键互斥）
+                    Boolean result = lockTool.lock(key, myValue);
+                    if (Boolean.TRUE.equals(result)) {
+                        successCount.incrementAndGet();
+                        // 持有锁 50ms 模拟业务（让行锁真正有竞争窗口）
+                        Thread.sleep(50);
+                        // 释放锁（必须用成功时的 value）
+                        lockTool.unLock(key, myValue);
+                    } else {
+                        failCount.incrementAndGet();
+                    }
+                } catch (Exception e) {
+                    String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+                    if (msg.contains("timeout") || msg.contains("could not obtain lock")) {
+                        timeoutCount.incrementAndGet();
+                    } else if (msg.contains("deadlock")) {
+                        deadlockCount.incrementAndGet();
+                    }
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+        latch.await(30, java.util.concurrent.TimeUnit.SECONDS);
+        pool.shutdown();
+
+        long elapsedMs = System.currentTimeMillis() - startMs;
+
+        // 分布式锁核心断言：无论并发数，恰好 1 个成功
+        assertEquals(1, successCount.get(),
+            "100 线程抢锁应恰好 1 个成功 — 实际 success=" + successCount.get() + ", fail=" + failCount.get());
+        // 无死锁（PG FOR UPDATE 不会死锁顺序固定，MySQL/PG 一致）
+        assertEquals(0, deadlockCount.get(), "不应出现死锁");
+        // 无锁等待超时（默认 wait_timeout 足够）
+        assertEquals(0, timeoutCount.get(), "不应出现锁等待超时");
+
+        log.info("✅ FOR UPDATE 压测: {} 线程, success=1, fail={}, timeout=0, deadlock=0, elapsed={}ms",
+            threadCount, failCount.get(), elapsedMs);
+        // elapsed 参考：PG 行锁串行 100 × 50ms ≈ 5s，MySQL 类似
+        assertTrue(elapsedMs < 15000, "100 线程串行持有 50ms 应 < 15s，实际 " + elapsedMs + "ms");
+    }
 }
