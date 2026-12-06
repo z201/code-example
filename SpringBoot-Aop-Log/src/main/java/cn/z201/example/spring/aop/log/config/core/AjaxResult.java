@@ -62,6 +62,12 @@ public class AjaxResult<T> implements Serializable {
         return result;
     }
 
+    /**
+     * 重载歧义警告：此方法和 {@link #success(Object)} (泛型版) 都是单参数，
+     * 当参数传 String 时 Java 编译器优先选择更具体的此版本（success(String msg)），
+     * 而非泛型 success(T data)。因此 success("msg") 设置的是 message 字段，data 为 null。
+     * 如果需要设置 data 字段，请使用非 String 类型参数，或调用 {@link #success(Object)}。
+     */
     public static <T> AjaxResult<T> success(String msg) {
         AjaxResult<T> result = new AjaxResult<>();
         result.setSuccess(Boolean.TRUE);

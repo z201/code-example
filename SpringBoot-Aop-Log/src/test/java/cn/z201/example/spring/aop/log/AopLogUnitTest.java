@@ -40,10 +40,14 @@ class AopLogUnitTest {
     @Test
     @DisplayName("AjaxResult.success(data) 带数据构建")
     void ajaxResult_success_withData() {
-        String data = "hello";
-        AjaxResult<String> result = AjaxResult.success(data);
+        // 用非 String 类型避开 success(String msg) 重载歧义：
+        // Java 编译器优先选择更具体的 success(String) 而非泛型 success(T)，
+        // 如果传 String 会匹配 success(String msg)（设置 message）而非 success(T data)（设置 data）。
+        Integer data = 42;
+        AjaxResult<Integer> result = AjaxResult.success(data);
         assertTrue(result.getSuccess());
-        assertEquals("hello", result.getData());
+        assertEquals(Integer.valueOf(42), result.getData());
+        assertNull(result.getMessage());
     }
 
     @Test
@@ -112,11 +116,26 @@ class AopLogUnitTest {
     @Test
     @DisplayName("AjaxResult.success(data) 用项目 Gson 序列化")
     void ajaxResult_gsonSerialization() {
+        // 用 Integer data 避开 success(String msg) 重载歧义
         Gson gson = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
-        AjaxResult<String> result = AjaxResult.success("hello-world");
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("name", "hello-world");
+        AjaxResult<java.util.Map<String, Object>> result = AjaxResult.success(data);
         String json = gson.toJson(result);
         assertTrue(json.contains("\"success\":true"));
         assertTrue(json.contains("\"code\":200"));
-        assertTrue(json.contains("\"data\":\"hello-world\""));
+        assertTrue(json.contains("\"data\":{"),
+                "data 应包含 Map 内容，实际: " + json);
+    }
+
+    @Test
+    @DisplayName("AjaxResult.success(String msg) 设置 message 而非 data — 重载歧义回归测试")
+    void ajaxResult_stringParam_shouldSetMessage() {
+        // success(String msg) 和 success(T data) 同单参数，编译器优先选更具体的 String 版
+        // 调用 success("msg") → 设置 message，data 为 null。这是设计如此，不是 Bug。
+        AjaxResult<Object> result = AjaxResult.success("操作成功");
+        assertTrue(result.getSuccess());
+        assertEquals("操作成功", result.getMessage());
+        assertNull(result.getData(), "success(String msg) 的 data 应为 null — 传 String 不会匹配到 success(T data)");
     }
 }
