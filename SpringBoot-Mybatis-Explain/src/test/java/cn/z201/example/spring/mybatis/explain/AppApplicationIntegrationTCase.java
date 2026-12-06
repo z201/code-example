@@ -1,34 +1,38 @@
 package cn.z201.example.spring.mybatis.explain;
 
-import cn.z201.example.spring.mybatis.explain.AppApplication;
-import cn.z201.example.spring.mybatis.explain.TestTool;
 import cn.z201.example.spring.mybatis.explain.dao.AccountDao;
 import cn.z201.example.spring.mybatis.explain.entity.Account;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import javax.annotation.Resource;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * SpringBoot-Mybatis-Explain 集成测试
+ *
+ * 1. 验证 MyBatis-Plus BaseMapper CRUD 可用
+ * 2. 验证 MybatisInterceptor 能正常拦截 SELECT 并执行 EXPLAIN（日志观察）
+ * 3. 验证大批量 insert + selectCount 数据一致性
+ *
+ * 前置条件：MySQL 中间件可达（门禁 skip 机制）
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-@ActiveProfiles("test")
 public class AppApplicationIntegrationTCase {
 
+    /** 门禁：MySQL 可达性检测 */
     @BeforeAll
     static void gate() {
         String host = System.getProperty("mysql.host", "127.0.0.1");
@@ -43,23 +47,105 @@ public class AppApplicationIntegrationTCase {
         }
     }
 
-    @Resource
+    @Autowired
     AccountDao accountDao;
 
+    /** 每个测试前清空 account 表（TRUNCATE 重置自增 id） */
+    @BeforeEach
+    void truncateTable() {
+        accountDao.delete(null); // DELETE FROM account（清全表，比 TRUNCATE 更安全，不重建表）
+    }
+
+    // ── Test 1: 单条 insert 循环 1000 条 + selectCount 验证 ──
+
     @Test
-    public void setup() {
-        for (int i = 0; i < 1000; i++) {
+    @Order(1)
+    void insertLoop_1000Rows_shouldPersistAll() {
+        int size = 1000;
+        long start = System.currentTimeMillis();
+        for (int i = 0; i < size; i++) {
             accountDao.insert(TestTool.create());
         }
+        long insertElapsed = System.currentTimeMillis() - start;
+
+        long count = accountDao.selectCount(new QueryWrapper<>());
+        assertEquals(size, count, "循环 insert 1000 条后 selectCount 应为 1000");
+        log.info("✅ 循环 insert 1000 条: {}ms, count={}", insertElapsed, count);
     }
+
+    // ── Test 2: QueryWrapper 单条件查询 + selectOne ──
 
     @Test
-    public void select() {
-        QueryWrapper<Account> accountQueryWrapper = new QueryWrapper<>();
-        accountQueryWrapper.select("id");
-        accountQueryWrapper.eq("id", 1);
-        accountQueryWrapper.last("LIMIT 0 , 100");
-        accountDao.selectList(accountQueryWrapper);
+    @Order(2)
+    void queryWrapper_eq_shouldReturnOne() {
+        // 先插 1 条（id=1，因为表刚清空，自增从 1 开始）
+        accountDao.insert(TestTool.create());
+
+        Account found = accountDao.selectOne(
+            new QueryWrapper<Account>().eq("id", 1)
+        );
+        assertNotNull(found, "selectOne id=1 应返回非 null");
+        assertEquals(1L, found.getId(), "返回记录的 id 应为 1");
+        assertNotNull(found.getUsrName(), "usrName 不应为空");
+        assertNotNull(found.getPhoneNumber(), "phoneNumber 不应为空");
+        log.info("✅ selectOne id=1: usrName={}, phone={}", found.getUsrName(), found.getPhoneNumber());
     }
 
+    // ── Test 3: selectList with eq + limit ──
+
+    @Test
+    @Order(3)
+    void selectList_withEqAndLimit_shouldRespectLimit() {
+        // 插 20 条 isEnable=true 的记录
+        for (int i = 0; i < 20; i++) {
+            Account a = TestTool.create();
+            a.setIsEnable(true);
+            accountDao.insert(a);
+        }
+
+        List<Account> list = accountDao.selectList(
+            new QueryWrapper<Account>().eq("is_enable", true).last("LIMIT 5")
+        );
+        assertNotNull(list, "selectList 不应返回 null");
+        assertTrue(list.size() <= 5, "加了 LIMIT 5，size 应 ≤ 5 — 实际: " + list.size());
+        log.info("✅ selectList eq+limit: size={}", list.size());
+    }
+
+    // ── Test 4: MyBatisInterceptor EXPLAIN 验证（间接） ──
+    // 拦截器在每个 SELECT 前执行 EXPLAIN，虽然无法直接断言日志输出，
+    // 但可以通过确保查询正常返回（不抛异常）来验证拦截器没把查询搞挂
+
+    @Test
+    @Order(4)
+    void selectAfterInsert_shouldNotBeInterceptedByInterceptor() {
+        accountDao.insert(TestTool.create());
+
+        // 这个查询会触发 MybatisInterceptor.intercept → 执行 EXPLAIN → 再执行实际 query
+        // 如果拦截器有 bug（比如 EXPLAIN 后忘了 proceed 或异常没被 catch），这里会抛异常
+        assertDoesNotThrow(() -> {
+            Account found = accountDao.selectOne(new QueryWrapper<Account>().eq("id", 1));
+            assertNotNull(found);
+        }, "MybatisInterceptor 不应导致查询抛异常");
+        log.info("✅ selectOne after EXPLAIN interceptor: OK");
+    }
+
+    // ── Test 5: selectCount 数据量一致性 ──
+
+    @Test
+    @Order(5)
+    void multipleSelects_shouldBeConsistent() {
+        // 插 50 条
+        for (int i = 0; i < 50; i++) {
+            accountDao.insert(TestTool.create());
+        }
+
+        long count1 = accountDao.selectCount(new QueryWrapper<>());
+        long count2 = accountDao.selectCount(new QueryWrapper<>());
+        assertEquals(count1, count2, "两次 selectCount 结果应一致");
+        assertEquals(50, count1, "插了 50 条 count 应为 50");
+
+        List<Account> all = accountDao.selectList(new QueryWrapper<>());
+        assertEquals(50, all.size(), "selectList size 应等于 selectCount");
+        log.info("✅ count 一致性: count={}, list.size={}", count1, all.size());
+    }
 }
