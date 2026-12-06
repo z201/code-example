@@ -55,14 +55,14 @@ public class SpringBootMybatisAuditIntegrationTCase {
     }
 
     private BizAuditLog makeLog(String eventType, String eventTitle) {
-        BizAuditLog log = new BizAuditLog();
-        log.setEventType(eventType);
-        log.setEventTitle(eventTitle);
-        log.setEventDescription("集成测试自动生成 — " + eventType);
-        log.setEventTime(System.currentTimeMillis());
-        log.setOpTraceId("TRACE-" + System.nanoTime());
-        log.setUserId(1L);
-        return log;
+        BizAuditLog auditLog = new BizAuditLog();
+        auditLog.setEventType(eventType);
+        auditLog.setEventTitle(eventTitle);
+        auditLog.setEventDescription("集成测试自动生成 — " + eventType);
+        auditLog.setEventTime(System.currentTimeMillis());
+        auditLog.setOpTraceId("TRACE-" + System.nanoTime());
+        auditLog.setUserId(1L);
+        return auditLog;
     }
 
     // ── Test 1: insert 单条 + selectById 回读 ──
@@ -70,10 +70,10 @@ public class SpringBootMybatisAuditIntegrationTCase {
     @Test
     @Order(1)
     void insertSingle_thenSelectById_shouldReturnCorrectFields() {
-        BizAuditLog log = makeLog("INSERT", "插入 account 表");
-        auditLogDao.insert(log);
+        BizAuditLog auditLog = makeLog("INSERT", "插入 account 表");
+        auditLogDao.insert(auditLog);
 
-        BizAuditLog found = auditLogDao.selectById(log.getId());
+        BizAuditLog found = auditLogDao.selectById(auditLog.getId());
         assertNotNull(found, "selectById 应返回非 null");
         assertEquals("INSERT", found.getEventType());
         assertEquals("插入 account 表", found.getEventTitle());
