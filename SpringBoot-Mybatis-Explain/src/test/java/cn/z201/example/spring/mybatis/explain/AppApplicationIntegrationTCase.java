@@ -8,6 +8,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
@@ -50,10 +51,19 @@ public class AppApplicationIntegrationTCase {
     @Autowired
     AccountDao accountDao;
 
-    /** 每个测试前清空 account 表（TRUNCATE 重置自增 id） */
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    /**
+     * 每个测试前清空 account 表
+     * 注意：MybatisConfig 配了 BlockAttackInnerInterceptor（防全表删/更新的安全插件），
+     * 所以不能用 accountDao.delete(null) — 会被拦截抛 Prohibition of full table deletion
+     * 改用 JdbcTemplate 直接执行，绕过 MyBatis-Plus 插件链
+     */
     @BeforeEach
     void truncateTable() {
-        accountDao.delete(null); // DELETE FROM account（清全表，比 TRUNCATE 更安全，不重建表）
+        jdbcTemplate.execute("DELETE FROM account");
+        jdbcTemplate.execute("ALTER TABLE account AUTO_INCREMENT = 1");
     }
 
     // ── Test 1: 单条 insert 循环 1000 条 + selectCount 验证 ──
