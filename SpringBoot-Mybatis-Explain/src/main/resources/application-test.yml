@@ -3,7 +3,7 @@ spring:
     init:
       mode: never  # 禁用 Spring Boot 自动 SQL 初始化；表由 run-integration.sh 调用 mysql-init-all.sql 手动建
   datasource:
-    url: jdbc:mysql://${mysql.host}:${mysql.port}/mybatis_explain?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8
+    url: jdbc:mysql://${mysql.host}:${mysql.port}/mybatis_explain?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
     username: root
     password: ${spring.datasource.password:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
