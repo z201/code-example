@@ -10,8 +10,17 @@
 #     -f infra/override/dev.yaml \
 #     --profile mysql --profile redis up -d
 #
+# 三场景 conf/volumes 策略（硬规则）：
+#   dev-local:    bind mount conf 文件（方便手动调参）
+#                 bind mount data 到 ./data/dev-*（IDE/Navicat 直接查看）
+#   test-e2e:     纯 command 传参 + env 变量（零 conf 文件挂载）
+#                 named volume（down -v 零残留）
+#   staging:      纯 command 传参 + env 变量（ZK JAAS 例外，必须文件）
+#                 named volume + :z SELinux label
+#
 # 关键覆盖点：
 #   ✅ bind mount data 目录 → 方便 IDE/Navicat 直接查看数据文件
+#   ✅ bind mount middleware/ conf 文件 → 方便手动调参
 #   ✅ resources 可缺省（本地开发机器资源充足）
 #   ✅ 不强制 cap_drop / read_only / security_opt（开发者便利）
 #   ✅ bridge network（默认，直接 publish 端口给本地 IDE）
@@ -20,20 +29,32 @@
 services:
 
   mysql:
-    # bind mount data → 开发者可以直接在宿主机查看 MySQL 数据目录
+    # ── 数据挂载：bind mount 到物理机（方便 IDE/Navicat 直接查看） ──
     # 注意：macOS bind mount 会产生 AppleDouble ._* 垃圾文件
     # COPYFILE_DISABLE=1 tar czf 可避免（见 BASELINE.md 踩坑速查）
     volumes:
       - ./data/dev-mysql:/var/lib/mysql
+      # ── 配置文件：dev 场景专属（staging 不用 conf，纯 command+env） ──
+      # 手动调 my.cnf 里的参数（wait_timeout / max_connections 等）重启即生效
+      - ./infra/middleware/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
 
   redis:
     volumes:
       - ./data/dev-redis:/data
+      # ── 配置文件：dev 场景专属 ──
+      # redis.conf 里 appendonly / requirepass / maxmemory 可手动调
+      # 密码走 .env REDIS_PASSWORD 注入，conf 文件不写死
+      - ./infra/middleware/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    # Redis 启动时加载 conf 文件（dev 场景）
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
 
   zookeeper:
     volumes:
       - ./data/dev-zk:/data
       - ./data/dev-zk-log:/datalog
+      # ── 配置文件：dev 场景专属 ──
+      # zoo.cfg 里 dataDir / tickTime / initLimit 可手动调
+      - ./infra/middleware/zookeeper/zoo.cfg:/conf/zoo.cfg:ro
 
 # dev-local 不需要指定 network（base.yaml 默认 bridge 即可）
 # 不需要 resources limits（开发者自己管机器资源）

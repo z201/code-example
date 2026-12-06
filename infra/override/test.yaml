@@ -10,36 +10,41 @@
 #     -f infra/override/test.yaml \
 #     --profile mysql up -d
 #
+# 三场景 conf/volumes 策略（硬规则）：
+#   dev-local:    bind mount conf + bind mount data（便利优先）
+#   test-e2e:     ❌ 零 conf 文件挂载（纯 command 传参 + env 变量）
+#                 显式声明 named volume（down -v 零残留）
+#   staging:      ❌ 零 conf 文件挂载（纯 command + env，ZK JAAS 例外）
+#                 named volume + :z SELinux label
+#
 # 关键覆盖点：
-#   ✅ network: internal（零 publish 端口）
+#   ✅ 显式声明 volumes（named volume，不继承 base.yaml 隐式行为）
 #   ✅ resources limits（必须有）
 #   ✅ cap_drop: [ALL] + cap_add: [NET_RAW]（healthcheck 需要）
 #   ✅ read_only rootfs + 显式 writable data mount
-#   ✅ user: mysql/redis 用户（非 root）
-#   ✅ depends_on: service_healthy（等前一节点 ready）
+#   ✅ no-new-privileges:true
 #   ✅ healthcheck: 加强 interval/start_period
+#   ✅ ❌ 不 bind mount 任何 conf 文件（确保测试确定性，避免 conf 变量污染）
 #
-# ⚠️ 端口处理：base.yaml 里 ${MYSQL_PORT}:3306 在 test.yaml 里会被覆盖为 publish
-#   但 run-integration.sh 里 Maven -D 还是连 127.0.0.1:${MYSQL_PORT}
-#   所以 test.yaml 不能完全去掉 ports — 否则 Maven 连不上
-#   折中方案：保留 ports（compose 内部网络靠服务名也能通）
-#   真正要零 publish 的是 staging，那用 host network 或 firewall
+# ⚠️ 端口处理：base.yaml 里 ${MYSQL_PORT}:3306 在 test.yaml 里保留 publish
+#   run-integration.sh 里 Maven -D 从物理机连 MySQL/Redis/ZK
+#   所以 test.yaml 不能去掉 ports — 否则物理机 Maven 连不上
+#   真正零 publish 的是 staging，用 host-level firewall 保护
 
 services:
 
   mysql:
-    # ── 网络：保留 ports（Maven 物理机连 MySQL 需要） ──
-    # 注意：这不是最佳安全实践，但 run-integration.sh 里 mvn 在物理机跑
-    # 无法走 compose 内部网络，必须 publish 端口
-    # 如果未来 mvn 也放到 test-runner 容器里，这里可以改成 internal network
-    
+    # ── 数据：显式 named volume（零残留，down -v 自动清理） ──
+    volumes:
+      - mysql-base-data:/var/lib/mysql
+
     # ── 资源限制（必须有） ──
     deploy:
       resources:
         limits:
           cpus: '${MYSQL_CPU_LIMIT:-1}'
           memory: '${MYSQL_MEM_LIMIT:-1G}'
-    
+
     # ── 容器安全 ──
     security_opt:
       - no-new-privileges:true
@@ -53,14 +58,7 @@ services:
     tmpfs:
       - /tmp
       - /run/mysqld
-    volumes:
-      - mysql-base-data:/var/lib/mysql
-    
-    # ── 非 root 用户运行 ──
-    # MySQL 官方镜像默认用 root，read_only + 非 root 需要验证
-    # test-e2e 可以先用 root（read_only 已足够防改系统文件）
-    # staging 再严格到 mysql 用户
-    
+
     # ── 健康检查加强 ──
     healthcheck:
       start_period: 30s
@@ -68,57 +66,69 @@ services:
       timeout: 3s
       retries: 30
 
+    # ── ❌ 不 bind mount my.cnf ──
+    # 字符集/排序通过 base.yaml command 传参 + .env 变量控制
+    # 确保测试环境确定性，避免 dev conf 文件的手动调参污染测试结果
+
   redis:
+    volumes:
+      - redis-base-data:/data
+
     deploy:
       resources:
         limits:
           cpus: '${REDIS_CPU_LIMIT:-0.5}'
           memory: '${REDIS_MEM_LIMIT:-512M}'
-    
+
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # redis-cli ping 需要 NET_RAW
     cap_add:
-      - NET_RAW
+      - NET_RAW                        # redis-cli ping healthcheck
     read_only: true
     tmpfs:
       - /tmp
-    volumes:
-      - redis-base-data:/data
-    
+
     healthcheck:
       start_period: 10s
       interval: 3s
       timeout: 2s
       retries: 20
 
+    # ── ❌ 不 bind mount redis.conf ──
+    # appendonly / password 走 base.yaml command + .env 变量
+    # 确保测试环境确定性
+
   zookeeper:
+    volumes:
+      - zk-base-data:/data
+
     deploy:
       resources:
         limits:
           cpus: '${ZK_CPU_LIMIT:-1}'
           memory: '${ZK_MEM_LIMIT:-1G}'
-    
+
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # bash /dev/tcp healthcheck 需要 NET_RAW
     cap_add:
-      - NET_RAW
+      - NET_RAW                        # bash /dev/tcp healthcheck
     read_only: true
     tmpfs:
       - /tmp
-    volumes:
-      - zk-base-data:/data
 
     healthcheck:
       start_period: 20s
       interval: 5s
       timeout: 3s
       retries: 30
+
+    # ── ❌ 不 bind mount zoo.conf / jaas.conf ──
+    # test-e2e 允许匿名访问（ZK_ALLOW_ANONYMOUS=yes）
+    # 不需要 JAAS，也不需要自定义 zoo.cfg
 
 # ── 全局网络 ──
 # test-e2e 临时栈：用 compose 默认 bridge network（带隔离）

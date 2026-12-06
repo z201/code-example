@@ -304,13 +304,13 @@ FINAL_D_ARGS="${MVN_D_ARGS} ${CLUSTER_MVN_ARGS}"
 [ -n "${CLUSTER_MVN_ARGS}" ] && echo "   🔧 cluster mvn_override: ${CLUSTER_MVN_ARGS}"
 
 if [ -n "${MODULE_NAME}" ]; then
-  mvn -pl "${MODULE_NAME}" -am failsafe:integration-test \
+  mvn -pl "${MODULE_NAME}" -am integration-test \
     -Pintegration-test \
     -Dspring.profiles.active=test \
     ${FINAL_D_ARGS} \
     -DfailIfNoTests=false
 else
-  mvn failsafe:integration-test \
+  mvn integration-test \
     -Pintegration-test \
     -Dspring.profiles.active=test \
     ${FINAL_D_ARGS} \

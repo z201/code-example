@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.lettuce.LettuceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
@@ -98,7 +98,7 @@ public class SpringBootMysqlRedisIntegrationTCase {
     @Test
     void redis_info_shouldReturnProperties() {
         Properties info;
-        try (var conn = redisConnectionFactory.getConnection()) {
+        try (RedisConnection conn = redisConnectionFactory.getConnection()) {
             info = conn.info();
         }
         assertNotNull(info, "Redis info() 不应返回 null");
@@ -111,7 +111,7 @@ public class SpringBootMysqlRedisIntegrationTCase {
     @Test
     void redis_ping_shouldReturnPong() {
         String pong;
-        try (var conn = redisConnectionFactory.getConnection()) {
+        try (RedisConnection conn = redisConnectionFactory.getConnection()) {
             pong = conn.ping();
         }
         assertEquals("PONG", pong, "Redis PING 应返回 PONG");
@@ -122,7 +122,7 @@ public class SpringBootMysqlRedisIntegrationTCase {
     void redis_setGet_shouldRoundTrip() {
         String key = "integration_tc:" + System.currentTimeMillis();
         String value = "hello-mysql-redis";
-        try (var conn = redisConnectionFactory.getConnection()) {
+        try (RedisConnection conn = redisConnectionFactory.getConnection()) {
             conn.set(key.getBytes(), value.getBytes());
             byte[] back = conn.get(key.getBytes());
             assertNotNull(back, "SET 后 GET 不应返回 null");
