@@ -13,6 +13,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import javax.annotation.Resource;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -134,7 +135,7 @@ public class SpringBootDistributedLockZookeeperIntegrationTCase {
         pool.shutdown();
 
         // EPHEMERAL 节点依赖服务端异步清理 — retry 循环替代单次 sleep
-        List<String> remaining = List.of();
+        List<String> remaining = Collections.emptyList();
         for (int retry = 0; retry < 5; retry++) {
             Thread.sleep(200);
             remaining = zkClient.getChildren("/LOCKS", false);
