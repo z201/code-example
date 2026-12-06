@@ -248,9 +248,10 @@ public class SpringBootMybatisBatchIntegrationTCase {
 
         // updateById — 只改 createTime 字段
         long newTime = 9999L;
-        TableData update = new TableData();
-        update.setId(inserted.getId());
-        update.setCreateTime(newTime);
+        TableData update = TableData.builder()
+            .id(inserted.getId())
+            .createTime(newTime)
+            .build();
         tableDataDao.updateById(update);
 
         // 回读验证
