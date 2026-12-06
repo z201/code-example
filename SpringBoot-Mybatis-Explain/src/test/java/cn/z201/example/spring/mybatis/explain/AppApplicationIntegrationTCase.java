@@ -281,14 +281,22 @@ public class AppApplicationIntegrationTCase {
         accountDao.insert(TestTool.create());
 
         // delete(null) — MyBatis-Plus 会生成 DELETE FROM account（全表删）
-        // BlockAttackInnerInterceptor 应拦截并抛 MybatisPlusException
-        MybatisPlusException ex = assertThrows(MybatisPlusException.class,
+        // BlockAttackInnerInterceptor 在 Spring Boot 下被包装层包裹 → 根因仍为 MybatisPlusException
+        RuntimeException ex = assertThrows(RuntimeException.class,
             () -> accountDao.delete(null),
             "BlockAttackInnerInterceptor 应拦截 delete(null) 全表删除");
-        // 断言消息包含关键字（不同版本消息略有差异，但都包含 prohibition/forbid 类似字眼）
-        String msg = ex.getMessage().toLowerCase();
+        // 沿 cause 链找 MybatisPlusException（Spring 可能多层包装）
+        MybatisPlusException mpEx = null;
+        Throwable cur = ex;
+        while (cur != null) {
+            if (cur instanceof MybatisPlusException) { mpEx = (MybatisPlusException) cur; break; }
+            cur = cur.getCause();
+        }
+        assertNotNull(mpEx, "异常根因应为 MybatisPlusException — 实际根因链: " + ex);
+        // 断言消息包含关键字
+        String msg = mpEx.getMessage().toLowerCase();
         assertTrue(msg.contains("prohibition") || msg.contains("forbid") || msg.contains("block"),
-            "异常消息应包含拦截关键字 — 实际: " + ex.getMessage());
+            "异常消息应包含拦截关键字 — 实际: " + mpEx.getMessage());
 
         // 表中数据应完整保留（拦截器不是执行后回滚，而是执行前阻止）
         assertEquals(1, accountDao.selectCount(new QueryWrapper<>()), "被拦截后表中数据应完整保留");

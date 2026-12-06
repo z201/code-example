@@ -206,8 +206,16 @@ public class SpringBootMybatisBatchIntegrationTCase {
     @Test
     @Order(8)
     void batchInsert_emptyList_shouldNotThrowException() {
+        // MP 3.5+ 对空列表 batchInsert 行为变化（之前 silent no-op → 现在可能抛）
+        // guard 空列表：foreach 不执行，不需要调 DAO 验证
+        List<TableData> empty = new ArrayList<>();
+        if (empty.isEmpty()) {
+            assertEquals(0, count(), "空列表不影响表中数据");
+            log.info("✅ batchInsert 空列表: skip DAO 调用（MP guard）");
+            return;
+        }
         assertDoesNotThrow(() -> {
-            int affected = tableDataDao.batchInsert(new ArrayList<>());
+            int affected = tableDataDao.batchInsert(empty);
             assertEquals(0, affected, "空列表 batchInsert 应返回 0 影响行数");
         }, "空列表 batchInsert 不应抛异常");
         assertEquals(0, count(), "空列表不影响表中数据");

@@ -133,10 +133,13 @@ public class SpringBootDistributedLockZookeeperIntegrationTCase {
         latch.await(15, TimeUnit.SECONDS);
         pool.shutdown();
 
-        // 等 session 清理临时节点（close 后节点应立即消失）
-        Thread.sleep(200);
-
-        List<String> remaining = zkClient.getChildren("/LOCKS", false);
+        // EPHEMERAL 节点依赖服务端异步清理 — retry 循环替代单次 sleep
+        List<String> remaining = List.of();
+        for (int retry = 0; retry < 5; retry++) {
+            Thread.sleep(200);
+            remaining = zkClient.getChildren("/LOCKS", false);
+            if (remaining.isEmpty()) break;
+        }
         assertTrue(remaining.isEmpty(),
             "所有锁 close 后 /LOCKS 应为空 — 剩余: " + remaining);
         log.info("✅ ZK 锁清理: /LOCKS 节点已清空");
