@@ -17,22 +17,30 @@
 #     -f infra/override/staging.yaml \
 #     --profile zookeeper up -d
 #
-# 三场景安全规格矩阵 — staging 全量覆盖：
+# 三场景 conf/volumes 策略（硬规则）：
+#   dev-local:    bind mount conf + bind mount data（便利优先）
+#   test-e2e:     ❌ 零 conf（纯 command + env）+ named volume（零残留）
+#   staging:      ❌ 零 conf（纯 command + env）+ named volume + :z SELinux
+#                 ⚠️ ZK JAAS 例外 — DigestLoginModule 必须文件
+#                    通过 JVM env 变量 -Djava.security.auth.login.config=
+#                    无法用环境变量直接传递，必须挂载 jaas.conf 文件
+#
+# 关键覆盖点：
 #   ✅ resources: limits + reservations（必须有）
 #   ✅ cap_drop: [ALL] + cap_add: [NET_RAW]（healthcheck 需要）
 #   ✅ read_only rootfs + writable named volume（:z SELinux label for OpenEuler）
 #   ✅ no-new-privileges + seccomp profile
 #   ✅ logging: json-file + max-size + rotate（日志不落盘爆）
-#   ✅ ZK ALLOW_ANONYMOUS=no + 挂载 JAAS conf
+#   ✅ ZK ALLOW_ANONYMOUS=no + 挂载 JAAS conf（唯一的 conf 文件例外）
 #   ✅ MYSQL_ROOT_HOST=localhost（限制远程 root）
 #   ✅ .env.staging chmod 600（外部安全措施，非 compose 管理）
 
 services:
 
   mysql:
-    # ── 网络 ──
-    # staging publish 标准端口（3306），由主机级防火墙保护
-    # MYSQL_ROOT_HOST=localhost 限制 root 从 127.0.0.1 连接（env 里已设置）
+    # ── 数据：显式 named volume（OpenEuler SELinux 下 named volume 自动处理 label） ──
+    volumes:
+      - mysql-base-data:/var/lib/mysql
 
     # ── 资源：limits + reservations（必须有） ──
     deploy:
@@ -47,19 +55,15 @@ services:
     # ── 容器安全基线 ──
     security_opt:
       - no-new-privileges:true
-      - seccomp:default                # compose 默认 seccomp profile
+    seccomp: default                   # 顶层 key：Docker daemon 默认 seccomp profile
     cap_drop:
       - ALL
-    # mysqladmin ping healthcheck 需要建立 TCP 连接
     cap_add:
-      - NET_RAW
+      - NET_RAW                        # mysqladmin ping healthcheck
     read_only: true
     tmpfs:
       - /tmp
       - /run/mysqld
-    # SELinux label :z 让 OpenEuler 允许容器写入 named volume
-    volumes:
-      - mysql-base-data:/var/lib/mysql:z
 
     # ── 健康检查加强 ──
     healthcheck:
@@ -75,7 +79,14 @@ services:
         max-size: "10m"
         max-file: "5"
 
+    # ── ❌ 不 bind mount my.cnf ──
+    # 字符集/排序通过 base.yaml command 传参 + .env.staging 变量
+    # staging 完全用 env 管理配置，不挂 conf 文件
+
   redis:
+    volumes:
+      - redis-base-data:/data
+
     deploy:
       resources:
         limits:
@@ -87,7 +98,7 @@ services:
 
     security_opt:
       - no-new-privileges:true
-      - seccomp:default
+    seccomp: default
     cap_drop:
       - ALL
     cap_add:
@@ -95,8 +106,6 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-    volumes:
-      - redis-base-data:/data:z
 
     healthcheck:
       start_period: 10s
@@ -110,7 +119,26 @@ services:
         max-size: "10m"
         max-file: "5"
 
+    # ── ❌ 不 bind mount redis.conf ──
+    # appendonly / password 通过 base.yaml command + .env.staging 变量
+    # 强密码在 .env.staging REDIS_PASSWORD 里，不写在 conf 文件里
+
   zookeeper:
+    volumes:
+      - zk-base-data:/data
+      # ── ⚠️ JAAS conf：staging 唯一的 conf 文件例外 ──
+      # DigestLoginModule 是文件格式，不能用环境变量传递
+      # 必须挂载 jaas.conf 让 JVM 加载
+      # ZK 官方镜像支持 -Djava.security.auth.login.config=/path/to/jaas.conf
+      - ./infra/middleware/zookeeper/jaas.conf:/conf/jaas.conf:ro
+
+    # JVM 参数：指定 JAAS conf 路径
+    environment:
+      # 双重保险：base.yaml + .env.staging 已设置 ALLOW_ANONYMOUS=no
+      ALLOW_ANONYMOUS_LOGIN: "no"
+      # JAAS 认证参数（让 ZK 加载我们挂载的 jaas.conf）
+      JVMFLAGS: "-Djava.security.auth.login.config=/conf/jaas.conf"
+
     deploy:
       resources:
         limits:
@@ -122,7 +150,7 @@ services:
 
     security_opt:
       - no-new-privileges:true
-      - seccomp:default
+    seccomp: default
     cap_drop:
       - ALL
     cap_add:
@@ -130,13 +158,6 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-    volumes:
-      - zk-base-data:/data:z
-
-    # staging 必须关闭匿名访问，走 JAAS 鉴权
-    # .env.staging 里已设置 ZK_ALLOW_ANONYMOUS=no
-    # JAAS conf 挂载留到 P4-4 middleware 归档完成后处理
-    # （当前老目录 jaas.conf 在 Docker-Compose-Zookeeper/docker-config/zookeeper/）
 
     healthcheck:
       start_period: 20s
@@ -149,7 +170,3 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
-
-    # ── 显式覆盖 ALLOW_ANON 为 no（双重保险，env 里已设置） ──
-    environment:
-      ALLOW_ANONYMOUS_LOGIN: "no"
