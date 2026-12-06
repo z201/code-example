@@ -73,6 +73,11 @@
         <zookeeper.version>3.9.5</zookeeper.version>
         <!-- zookeeper curator（5.9.0 最新，JDK 8+） -->
         <zookeeper-curator.version>5.9.0</zookeeper-curator.version>
+
+        <!-- 安全补丁：显式覆盖 Spring Boot BOM 管理的低版本组件 -->
+        <!-- SnakeYAML 1.30 → 1.33：修复 CVE-2022-1471 (HIGH RCE 反序列化漏洞)
+             注意：不升到 2.x（API 不兼容 Spring Boot 2.7），1.33 是 1.x 最后安全版本 -->
+        <snakeyaml.version>1.33</snakeyaml.version>
     </properties>
 
     <!-- 依赖管理 -->
@@ -103,6 +108,15 @@
                 <version>${spring-cloud-alibaba.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- ⚠️ 安全补丁：显式覆盖 SnakeYAML 版本（CVE-2022-1471 RCE）
+                 必须放在 Spring Boot BOM import 之后（Maven 后声明优先）
+                 1.33 是 1.x 最后安全版本，2.x API 不兼容 Spring Boot 2.7 -->
+            <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>${snakeyaml.version}</version>
             </dependency>
 
             <!-- MyBatis Plus 相关依赖 -->
