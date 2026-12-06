@@ -69,22 +69,6 @@ EOF
   esac
 done
 
-# ── --db postgres → profile 内部替换（module-profiles.yaml 不用改） ──
-# mysql profile 自动映射成 postgres
-# 如果 module-profiles.yaml 默认匹配到 redis-only，--db postgres 不自动加 postgres
-#   —— 显式要多中间件用 --profile postgres redis
-if [ "${DB_TYPE}" = "postgres" ]; then
-  for i in "${!PROFILES[@]}"; do
-    case "${PROFILES[$i]}" in
-      mysql) PROFILES[$i]="postgres" ;;
-      all)   PROFILES[$i]="postgres" ;;  # 不叫 all-pg，直接 postgres（纯 PG 场景）
-    esac
-  done
-  echo "🗄️  DB_TYPE=postgres → profiles 替换完成: ${PROFILES[*]}"
-else
-  echo "🗄️  DB_TYPE=mysql（默认，向后兼容）"
-fi
-
 # ── 加载 .env 变量（Config as Environment 核心） ──
 # 默认读 infra/config/.env；--env 参数可切换
 if [ -z "${ENV_FILE}" ]; then
@@ -125,6 +109,22 @@ if [ -n "${MODULE_NAME}" ] && [ ${#PROFILES[@]} -eq 0 ]; then
 elif [ ${#PROFILES[@]} -eq 0 ]; then
   echo "⚠️  未指定 --module 或 --profile，默认起 all"
   PROFILES=(all)
+fi
+
+# ── --db postgres → profile 内部替换（module-profiles.yaml 匹配完才替换） ──
+# mysql → postgres；all → postgres（纯 PG 场景）
+# 如果 module-profiles.yaml 匹配到 redis-only，--db postgres 不自动加 postgres
+#   —— 显式要多中间件用 --profile postgres redis
+if [ "${DB_TYPE}" = "postgres" ]; then
+  for i in "${!PROFILES[@]}"; do
+    case "${PROFILES[$i]}" in
+      mysql) PROFILES[$i]="postgres" ;;
+      all)   PROFILES[$i]="postgres" ;;
+    esac
+  done
+  echo "🗄️  DB_TYPE=postgres → profiles 替换完成: ${PROFILES[*]}"
+else
+  echo "🗄️  DB_TYPE=mysql（默认，向后兼容）"
 fi
 
 # ── Step 2: 读 cluster-scenarios.yaml → override + mvn_override ──
