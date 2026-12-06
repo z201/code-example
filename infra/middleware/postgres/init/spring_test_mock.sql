@@ -1,0 +1,3 @@
+-- Test-Mock 模块 init SQL（PostgreSQL 版）
+-- 仅建空库，IntegrationTCase 全用 Mockito mock，不查真实表
+-- 此 SQL 空执行（run-integration.sh 会先 CREATE DATABASE）

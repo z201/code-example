@@ -1,0 +1,2 @@
+-- SpringBoot-Mysql-Redis 模块 init SQL（PostgreSQL 版）
+-- 该模块只跑 SHOW DATABASES / SELECT VERSION()，不需要业务表
