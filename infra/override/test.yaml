@@ -175,7 +175,7 @@ services:
       - SYS_PTRACE
     cap_add:
       - NET_RAW
-    read_only: true
+    # ⚠️ ZK 不能 read_only: true — entrypoint 写 /conf/zoo.cfg（同 staging.yaml）
     tmpfs:
       - /tmp
 
