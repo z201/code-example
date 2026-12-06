@@ -98,6 +98,13 @@
             <version>1.1.8</version>
         </dependency>
 
+
+            <!-- PostgreSQL JDBC Driver（scope=test 从 Bom 继承）
+                 用于 PG 兼容性测试 (run-integration.sh -pg-mode postgres) -->
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+            </dependency>
     </dependencies>
 
 

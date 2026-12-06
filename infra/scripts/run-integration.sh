@@ -26,6 +26,7 @@ PROJECT_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 COMPOSE_DIR="${PROJECT_ROOT}/infra/compose"
 CONFIG_DIR="${PROJECT_ROOT}/infra/config"
 INIT_DIR="${PROJECT_ROOT}/infra/middleware/mysql/init"
+INIT_DIR_PG="${PROJECT_ROOT}/infra/middleware/postgres/init"
 BASE_FILE="infra/compose/base.yaml"
 PROFILES_FILE="infra/config/module-profiles.yaml"
 CLUSTER_FILE="infra/config/cluster-scenarios.yaml"
@@ -35,6 +36,7 @@ MODULE_NAME=""
 PROFILES=()
 OVERRIDE=""
 ENV_FILE=""
+DB_TYPE="mysql"   # 默认 mysql，向后兼容；--db postgres 切换到 PostgreSQL
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -42,19 +44,22 @@ while [ $# -gt 0 ]; do
     --profile)  PROFILES+=("$2"); shift 2 ;;
     --override) OVERRIDE="$2"; shift 2 ;;
     --env)      ENV_FILE="$2"; shift 2 ;;
+    --db)       DB_TYPE="$2"; shift 2 ;;
     -h|--help)
       cat <<EOF
 用法: $(basename "$0") [选项]
 
 选项:
   --module <模块名>     自动匹配 module-profiles.yaml + cluster-scenarios.yaml
-  --profile <profile>   手动指定中间件（可重复）: mysql / redis / zookeeper / all
+  --profile <profile>   手动指定中间件（可重复）: mysql / postgres / redis / zookeeper / all
   --override <name>     手动指定集群 override: redis-cluster / redis-sentinel / zk-cluster
   --env <file>          指定 env 文件: .env（test-e2e，默认）或 .env.staging（准生产）
+  --db <mysql|postgres> 数据源类型（默认 mysql；postgres 自动把 mysql profile 替换成 postgres）
   -h, --help            显示帮助
 
 示例:
   $(basename "$0") --module SpringBoot-Redis-Bloom
+  $(basename "$0") --module SpringBoot-Mybatis-Explain --db postgres
   $(basename "$0") --module SpringBoot-Distributed-Lock-Zookeeper-Curator
   $(basename "$0") --module SpringBoot-Mybatis-Explain --env .env.staging
   $(basename "$0") --profile redis
@@ -63,6 +68,22 @@ EOF
     *) shift ;;
   esac
 done
+
+# ── --db postgres → profile 内部替换（module-profiles.yaml 不用改） ──
+# mysql profile 自动映射成 postgres
+# 如果 module-profiles.yaml 默认匹配到 redis-only，--db postgres 不自动加 postgres
+#   —— 显式要多中间件用 --profile postgres redis
+if [ "${DB_TYPE}" = "postgres" ]; then
+  for i in "${!PROFILES[@]}"; do
+    case "${PROFILES[$i]}" in
+      mysql) PROFILES[$i]="postgres" ;;
+      all)   PROFILES[$i]="postgres" ;;  # 不叫 all-pg，直接 postgres（纯 PG 场景）
+    esac
+  done
+  echo "🗄️  DB_TYPE=postgres → profiles 替换完成: ${PROFILES[*]}"
+else
+  echo "🗄️  DB_TYPE=mysql（默认，向后兼容）"
+fi
 
 # ── 加载 .env 变量（Config as Environment 核心） ──
 # 默认读 infra/config/.env；--env 参数可切换
@@ -206,15 +227,59 @@ if ! ${READY}; then
   exit 1
 fi
 
-# Step 2.5/5: MySQL init SQL（按模块最小化 — 只建当前模块需要的库表）
-# - 指定 --module 时：只执行对应 ${MYSQL_DB}.sql
-# - 无 --module 或 --all：执行 INIT_DIR 下全部 SQL（兜底）
-if echo "${PROFILES[@]}" | grep -qE '(mysql|all)'; then
+# Step 2.5/5: DB init SQL（按模块最小化 — 只建当前模块需要的库表）
+#   mysql: mysql/init/${MYSQL_DB}.sql → docker exec mysql mysql -uroot -p...
+#   pg:    postgres/init/${PG_DB}.sql → docker exec postgres psql -U postgres -d ${PG_DB} -f ...
+
+# ── 2.5a MySQL init（向后兼容，DB_TYPE=mysql） ──
+if echo "${PROFILES[@]}" | grep -qE 'postgres'; then
+  # ── PG init ──
+  echo ""
+  echo "▶ Step 2.5/5: PostgreSQL init SQL — 建库建表"
+  PG_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i postgres | head -1)
+  if [ -n "${PG_CNT}" ]; then
+    # 决定数据库名（复用 MYSQL_DB 映射表，PG_DB 变量可覆盖）
+    PG_DB="${PG_DB:-${MYSQL_DB:-}}"
+    if [ -z "${PG_DB}" ] && [ -n "${MODULE_NAME}" ]; then
+      case "${MODULE_NAME}" in
+        SpringBoot-Distributed-Lock-Mysql)    PG_DB="distributed_lock_mysql" ;;
+        SpringBoot-Redis-Cache-Breakdown)     PG_DB="redis_cache_breakdown" ;;
+        SpringBoot-Dynamic-Data-Source)       PG_DB="dynamic_data_source" ;;
+        SpringBoot-Mybatis-Audit)             PG_DB="mybatis_audit" ;;
+        SpringBoot-Mybatis-Batch)              PG_DB="mybatis_batch" ;;
+        SpringBoot-Mybatis-Explain)            PG_DB="mybatis_explain" ;;
+        SpringBoot-Mybatis-Snowflake)          PG_DB="mybatis_snowflake" ;;
+        SpringBoot-Mysql-Redis)                PG_DB="docker_mysql_redis" ;;
+        SpringBoot-Test-Mock)                  PG_DB="spring_test_mock" ;;
+        *)                                     PG_DB="distributed_lock_mysql" ;;
+      esac
+    fi
+    PG_DB="${PG_DB:-distributed_lock_mysql}"
+    [ -n "${MODULE_NAME}" ] && echo "   🗄️  PG_DB=${PG_DB}"
+
+    # CREATE DATABASE 独立于 SQL（PG init SQL 只建表，不含 CREATE DATABASE）
+    echo "   📌 CREATE DATABASE: ${PG_DB}"
+    docker exec "${PG_CNT#/}" psql -U postgres -c \
+      "SELECT 1 FROM pg_database WHERE datname='${PG_DB}'" 2>/dev/null | grep -q 1 \
+      || docker exec "${PG_CNT#/}" psql -U postgres -c "CREATE DATABASE ${PG_DB}" 2>&1
+
+    # 执行 init SQL（如果存在）
+    PG_SQL="${INIT_DIR_PG}/${PG_DB}.sql"
+    if [ -f "${PG_SQL}" ]; then
+      docker exec -i "${PG_CNT#/}" psql -U postgres -d "${PG_DB}" -f /dev/stdin < "${PG_SQL}" 2>&1 || true
+      echo "   ✅ PG init done (${PG_SQL})"
+    else
+      echo "   ⚠️  未找到 ${PG_SQL}，跳过 PG init"
+    fi
+  else
+    echo "   ⚠️  没找到 PostgreSQL 容器，跳过 init"
+  fi
+elif echo "${PROFILES[@]}" | grep -qE '(mysql|all)'; then
+  # ── MySQL init（原逻辑不变） ──
   echo ""
   echo "▶ Step 2.5/5: MySQL init SQL — 建库建表"
   MYSQL_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i mysql | head -1)
   if [ -n "${MYSQL_CNT}" ]; then
-    # 决定执行哪些 SQL
     if [ -n "${MYSQL_DB:-}" ] && [ -f "${INIT_DIR}/${MYSQL_DB}.sql" ]; then
       SQL_LIST=("${INIT_DIR}/${MYSQL_DB}.sql")
       echo "   📌 按需模式（MYSQL_DB=${MYSQL_DB}）"
@@ -244,8 +309,9 @@ echo "────────────────────────�
 set +e
 cd "${PROJECT_ROOT}"
 
-# ── MYSQL_DB — 模块→数据库名映射 ──
+# ── MYSQL_DB — 模块→数据库名映射（mysql + postgres 共用同一个映射表） ──
 MYSQL_DB="${MYSQL_DB:-}"
+PG_DB="${PG_DB:-}"
 if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
   case "${MODULE_NAME}" in
     SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="distributed_lock_mysql" ;;
@@ -261,17 +327,22 @@ if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
   esac
 fi
 MYSQL_DB="${MYSQL_DB:-distributed_lock_mysql}"
-[ -n "${MODULE_NAME}" ] && echo "🗄️  MYSQL_DB=${MYSQL_DB}"
+# PG_DB 默认跟 MYSQL_DB 一样（两个路径共用 init SQL 文件名）
+PG_DB="${PG_DB:-${MYSQL_DB}}"
+
+[ -n "${MODULE_NAME}" ] && echo "🗄️  MYSQL_DB=${MYSQL_DB}  PG_DB=${PG_DB}"
 
 # ── 中间件连接参数（全部从 env 读，不再硬编码） ──
-# MYSQL_PORT / MYSQL_ROOT_PASSWORD 从 .env 读，环境变量可覆盖
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-${MYSQL_ROOT_PASSWORD:-root}}"
 MYSQL_PORT_VALUE="${MYSQL_PORT_VALUE:-${MYSQL_PORT:-3307}}"
 REDIS_PORT_VALUE="${REDIS_PORT_VALUE:-${REDIS_PORT:-6380}}"
 REDIS_PASSWORD_VALUE="${REDIS_PASSWORD:-${REDIS_PASSWORD:-}}"
 ZK_PORT_VALUE="${ZK_PORT_VALUE:-${ZK_PORT:-2182}}"
+PG_PORT_VALUE="${PG_PORT_VALUE:-${PG_PORT:-5433}}"
+PG_PASSWORD_VALUE="${PG_PASSWORD_VALUE:-${PG_PASSWORD:-root}}"
 
 echo "🔧  MySQL: 127.0.0.1:${MYSQL_PORT_VALUE}, DB=${MYSQL_DB}"
+echo "🔧  PG:    127.0.0.1:${PG_PORT_VALUE}, DB=${PG_DB}"
 echo "🔧  Redis: 127.0.0.1:${REDIS_PORT_VALUE}"
 echo "🔧  Zookeeper: 127.0.0.1:${ZK_PORT_VALUE}"
 
@@ -285,6 +356,14 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
       MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=${MYSQL_PORT_VALUE}"
+      ;;
+    postgres)
+      MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:${PG_PORT_VALUE}/${PG_DB}"
+      MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=org.postgresql.Driver"
+      MVN_D_ARGS+=" -Dspring.datasource.username=postgres -Dspring.datasource.password=${PG_PASSWORD_VALUE}"
+      MVN_D_ARGS+=" -Dspring.profiles.active=test-postgres"
+      MVN_D_ARGS+=" -Dpostgres.host=127.0.0.1 -Dpostgres.port=${PG_PORT_VALUE}"
       ;;
     redis)
       MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=${REDIS_PORT_VALUE}"
