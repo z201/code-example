@@ -21,7 +21,7 @@
 
 | 规则 | 正确写法 | 错误写法 |
 |------|----------|----------|
-| 仓库内文件一律用 GitHub 绝对地址 | `[distributed-lock.md](https://github.com/z201/code-example/blob/main/docs/distributed-lock.md)` | ❌ `file:///Users/.../distributed-lock.md` / ❌ `(distributed-lock.md)` |
+| 仓库内文件一律用 GitHub 绝对地址 | `[distributed-lock.md](https://github.com/z201/code-example/blob/main/docs/reports/distributed-lock.md)` | ❌ `file:///Users/.../distributed-lock.md` / ❌ `(distributed-lock.md)` |
 | 跨目录引用 | `[run-integration.sh](https://github.com/z201/code-example/blob/main/test-env/scripts/run-integration.sh)` | ❌ `(../test-env/scripts/run-integration.sh)` |
 | 同文档锚点 | `[背景与动机](#31-命题定义)` | — 锚点仍用相对 |
 | .workspace/ 下的文件 | **禁止引用**（不进 Git，他人 clone 后不存在） | ❌ `[.workspace/BASELINE.md](https://github.com/z201/code-example/blob/main/...)` |
