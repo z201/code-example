@@ -11,7 +11,7 @@ import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.GeoResults;
 import org.springframework.data.geo.Point;
 import org.springframework.data.redis.connection.RedisGeoCommands;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
@@ -21,9 +21,9 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Redis GEO 地理位置集成测试
+ * Redis GEO 地理位置集成测试（StringRedisTemplate）
  *
- * 覆盖：GEOADD → GEOPOS → GEODIST → GEORADIUS 完整链路 + 距离单位换算 + 清理
+ * 覆盖：GEOADD → GEOPOS → GEODIST → GEORADIUS 完整链路 + 距离单位换算 + zCard 验证
  */
 @Slf4j
 @ExtendWith(SpringExtension.class)
@@ -49,11 +49,10 @@ public class SpringBootRedisGeoIntegrationTCase {
     }
 
     @Autowired
-    RedisTemplate<String, Object> redisTemplate;
+    StringRedisTemplate redisTemplate;
 
     @BeforeEach
     void setupGeoData() {
-        // 清空上次测试残留
         redisTemplate.delete(GEO_KEY);
 
         // 5 个杭州地标（真实经纬度）
@@ -65,7 +64,7 @@ public class SpringBootRedisGeoIntegrationTCase {
         points.put("jiucheng", new Point(120.055468, 30.284523));
 
         Long added = redisTemplate.opsForGeo().add(GEO_KEY, points);
-        assertEquals(5L, added, "GEOADD 应返回 5（5 个点成功添加）");
+        assertEquals(5L, added, "GEOADD 应返回 5");
         log.info("✅ GEOADD 5 个点");
     }
 
@@ -80,10 +79,9 @@ public class SpringBootRedisGeoIntegrationTCase {
     @Order(1)
     void geoPosition_shouldReturnAccurateCoordinates() {
         List<Point> positions = redisTemplate.opsForGeo().position(GEO_KEY, "jichun", "xishou");
-        assertNotNull(positions, "GEOPOS 不应返回 null");
-        assertEquals(2, positions.size(), "查 2 个点应返回 2 个结果");
+        assertNotNull(positions);
+        assertEquals(2, positions.size());
 
-        // 容差 0.001°（~100m 精度够）
         Point p1 = positions.get(0);
         assertTrue(Math.abs(p1.getX() - 120.075338) < 0.001,
             "jichun 经度应 ≈ 120.075 — 实际: " + p1.getX());
@@ -99,9 +97,8 @@ public class SpringBootRedisGeoIntegrationTCase {
     void geoDistance_shouldReturnReasonableKm() {
         Distance dist = redisTemplate.opsForGeo().distance(GEO_KEY, "jichun", "xishou",
             RedisGeoCommands.DistanceUnit.KILOMETERS);
-        assertNotNull(dist, "GEODIST 不应返回 null");
+        assertNotNull(dist);
         double km = dist.getValue();
-        // 两个点都在杭州蒋村附近，直线距离 0.5-2km 之间（容差大一点）
         assertTrue(km > 0 && km < 5,
             "jichun ↔ xishou 距离应 > 0 且 < 5km — 实际: " + km + "km");
         log.info("✅ GEODIST jichun↔xishou: {}km", String.format("%.3f", km));
@@ -112,36 +109,33 @@ public class SpringBootRedisGeoIntegrationTCase {
     @Test
     @Order(3)
     void geoRadius_shouldReturnNearbyPointsWithinCircle() {
-        // 以 jichun 点为圆心，500m 半径搜索
         Circle circle = new Circle(new Point(120.075338, 30.294845),
             new Distance(0.5, RedisGeoCommands.DistanceUnit.KILOMETERS));
         RedisGeoCommands.GeoRadiusCommandArgs args = RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
             .includeDistance().includeCoordinates().sortAscending();
 
-        GeoResults<RedisGeoCommands.GeoLocation<String>> results = redisTemplate.opsForGeo()
-            .radius(GEO_KEY, circle, args);
-        assertNotNull(results, "GEORADIUS 不应返回 null");
+        @SuppressWarnings("unchecked")
+        GeoResults<RedisGeoCommands.GeoLocation<String>> results =
+            (GeoResults<RedisGeoCommands.GeoLocation<String>>) redisTemplate.opsForGeo().radius(GEO_KEY, circle, args);
+        assertNotNull(results);
 
-        // 圆心本身（jichun）肯定在圆内（距离 0）
         Set<String> foundNames = new HashSet<>();
         results.getContent().forEach(r -> foundNames.add(r.getContent().getName()));
         assertTrue(foundNames.contains("jichun"), "圆心点 jichun 应在结果里");
-        // 500m 半径应至少覆盖蒋村附近 2-3 个地标（全部 5 个点都在 3km 内，但 500m 只覆盖最近的）
-        assertTrue(results.getContent().size() >= 1, "至少应命中圆心点自己");
-        log.info("✅ GEORADIUS 500m: 命中 {} 个点，排序升序（近→远）", results.getContent().size());
+        assertTrue(results.getContent().size() >= 1);
+        log.info("✅ GEORADIUS 500m: 命中 {} 个点", results.getContent().size());
     }
 
-    // ── Test 4: GEO 键存在且类型正确 ──
+    // ── Test 4: zCard 验证 GEO key 存在且基数正确（Redis GEO 底层是 zset） ──
 
     @Test
     @Order(4)
-    void geoKey_shouldExistAndHaveCorrectType() {
-        Boolean exists = redisTemplate.hasKey(GEO_KEY);
-        assertTrue(Boolean.TRUE.equals(exists), "GEO key 应存在");
+    void geoKey_shouldExistAndHaveCorrectCardinality() {
+        assertTrue(Boolean.TRUE.equals(redisTemplate.hasKey(GEO_KEY)), "GEO key 应存在");
 
-        // 5 个点，GEO zset cardinality 应等于 5
-        Long size = redisTemplate.opsForGeo().size(GEO_KEY);
-        assertEquals(5L, size, "GEO size 应为 5");
-        log.info("✅ GEO key 验证: exists=true, size=5");
+        // Redis GEO 底层是 zset，用 zCard 验证元素个数
+        Long size = redisTemplate.opsForZSet().size(GEO_KEY);
+        assertEquals(5L, size, "GEO zset cardinality 应为 5");
+        log.info("✅ GEO zCard: size=5");
     }
 }
