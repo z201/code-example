@@ -5,7 +5,7 @@
 >
 > 链接规则：**只用仓库相对路径**，不写本地绝对路径。
 > - 同目录：`[distributed-lock.md](https://github.com/z201/code-example/blob/main/distributed-lock.md)`
-> - 跨目录：`[test-env/scripts/run-integration.sh](https://github.com/z201/code-example/blob/main/test-env/scripts/run-integration.sh)`
+> - 跨目录：`[infra/scripts/run-integration.sh](https://github.com/z201/code-example/blob/main/infra/scripts/run-integration.sh)`
 > - 锚点：`#二背景与动机`
 
 ---
@@ -18,7 +18,7 @@
 > **文档类型**：场景报告 / 单模块调研
 > **调研日期**：YYYY-MM-DD
 > **代码范围**：SpringBoot-Xxx / SpringBoot-Yyy / ...
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅ 所有实验可按附录命令复现
 ```
 
@@ -162,7 +162,7 @@ YYY 性价比最好但需警惕 ZZZ 风险。
 > 读者拿着这张清单就能从零复现实验结果。
 
 - [ ] **环境要求**：JDK 8+ / Maven 3.8+ / Docker & Docker Compose（版本见根 [pom.xml](https://github.com/z201/code-example/blob/main/pom.xml)）
-- [ ] **中间件启动**：`cd test-env/scripts && ./run-integration.sh --module SpringBoot-Xxx`
+- [ ] **中间件启动**：`cd infra/scripts && ./run-integration.sh --module SpringBoot-Xxx`
 - [ ] **编译验证**：`mvn -pl SpringBoot-Xxx failsafe:integration-test -Pintegration-test`
 - [ ] **预期结果**：IntegrationTCase 全部通过，BUILD SUCCESS
 - [ ] **报告位置**：远程 `/home/workspace/reports/code-example/<module>/<timestamp>/failsafe-reports/` 或本地 `target/failsafe-reports/`

@@ -2,7 +2,7 @@
 
 > **文档类型**：场景报告 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Distributed-Lock-Redis（手写 SETNX+Lua）· SpringBoot-Redisson（redisson-spring-boot-starter）
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅
 
 ---
@@ -138,8 +138,8 @@ end
 
 ### 5.1 可复现性检查清单
 
-- [ ] 手写版：`./test-env/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Redis`（profile `redis`）
-- [ ] Redisson 版：`./test-env/scripts/run-integration.sh --module SpringBoot-Redisson`（profile `redis`）
+- [ ] 手写版：`./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Redis`（profile `redis`）
+- [ ] Redisson 版：`./infra/scripts/run-integration.sh --module SpringBoot-Redisson`（profile `redis`）
 - [ ] 预期结果：IntegrationTCase 通过
 
 ---

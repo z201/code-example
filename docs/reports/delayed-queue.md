@@ -2,7 +2,7 @@
 
 > **文档类型**：场景报告 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Delayed-Message-Queue（Webflux 内存版）· SpringBoot-Redis-Delayed-Queue（Redis ZSet 版）
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅ 两个模块均可一键跑通
 
 ---
@@ -125,8 +125,8 @@
 
 ### 5.1 可复现性检查清单
 
-- [ ] JDK DelayQueue 版：`./test-env/scripts/run-integration.sh --module SpringBoot-Delayed-Message-Queue`（profile 无中间件）
-- [ ] Redis 版：`./test-env/scripts/run-integration.sh --module SpringBoot-Redis-Delayed-Queue`（profile `redis`）
+- [ ] JDK DelayQueue 版：`./infra/scripts/run-integration.sh --module SpringBoot-Delayed-Message-Queue`（profile 无中间件）
+- [ ] Redis 版：`./infra/scripts/run-integration.sh --module SpringBoot-Redis-Delayed-Queue`（profile `redis`）
 - [ ] 预期结果：IntegrationTCase 全部通过，消费线程正常启动
 
 ---

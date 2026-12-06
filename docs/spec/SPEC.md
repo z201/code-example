@@ -22,7 +22,7 @@
 | 规则 | 正确写法 | 错误写法 |
 |------|----------|----------|
 | 仓库内文件一律用 GitHub 绝对地址 | `[distributed-lock.md](https://github.com/z201/code-example/blob/main/docs/reports/distributed-lock.md)` | ❌ `file:///Users/.../distributed-lock.md` / ❌ `(distributed-lock.md)` |
-| 跨目录引用 | `[run-integration.sh](https://github.com/z201/code-example/blob/main/test-env/scripts/run-integration.sh)` | ❌ `(../test-env/scripts/run-integration.sh)` |
+| 跨目录引用 | `[run-integration.sh](https://github.com/z201/code-example/blob/main/infra/scripts/run-integration.sh)` | ❌ `(../infra/scripts/run-integration.sh)` |
 | 同文档锚点 | `[背景与动机](#31-命题定义)` | — 锚点仍用相对 |
 | .workspace/ 下的文件 | **禁止引用**（不进 Git，他人 clone 后不存在） | ❌ `[.workspace/BASELINE.md](https://github.com/z201/code-example/blob/main/...)` |
 | 外部链接（行业文章） | `[Martin Kleppmann](https://martin.kleppmann.com/...)` | 允许，用完整 URL |
@@ -75,7 +75,7 @@
 ### 4.1 必须具备的可复现性元素
 
 - [ ] **环境要求**：JDK / Maven / Docker 版本（引用根 pom.xml）
-- [ ] **中间件启动命令**：引用 test-env/scripts/run-integration.sh
+- [ ] **中间件启动命令**：引用 infra/scripts/run-integration.sh
 - [ ] **编译验证命令**：`mvn -pl <module> failsafe:integration-test -Pintegration-test`
 - [ ] **预期结果**：IntegrationTCase 通过数 / 总数、BUILD SUCCESS
 - [ ] **报告位置**：failsafe-reports 的物理路径
@@ -94,7 +94,7 @@
 | 内容 | 位置 | 说明 |
 |------|------|------|
 | 命题定义 / 选型结论 | docs/*.md | 调研过程的显性化输出 |
-| 实验命令 / SOP | docs/*.md 引用 + test-env/scripts/run-integration.sh | 可执行脚本，文档里引用即可 |
+| 实验命令 / SOP | docs/*.md 引用 + infra/scripts/run-integration.sh | 可执行脚本，文档里引用即可 |
 | 踩坑记录 / 技术栈版本 | .workspace/BASELINE.md | 基线配置统一管理 |
 | 业务组件实现 | SpringBoot-*/src/ | 代码仓库本身 |
 

@@ -8,12 +8,12 @@
 #
 # 用法：
 #   自动（查两个 YAML 决定 profile + override）：
-#     ./test-env/scripts/run-integration.sh --module SpringBoot-Redis-Bloom
-#     ./test-env/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Zookeeper-Curator
+#     ./infra/scripts/run-integration.sh --module SpringBoot-Redis-Bloom
+#     ./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Zookeeper-Curator
 #
 #   手动：
-#     ./test-env/scripts/run-integration.sh --profile redis
-#     ./test-env/scripts/run-integration.sh --override redis-cluster --profile redis
+#     ./infra/scripts/run-integration.sh --profile redis
+#     ./infra/scripts/run-integration.sh --override redis-cluster --profile redis
 #
 # 端口约定：
 #   base: mysql 3307, redis 6380, zk 2182
@@ -25,10 +25,10 @@ set -euo pipefail
 
 # ── 路径配置 ──
 PROJECT_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-COMPOSE_DIR="${PROJECT_ROOT}/test-env/compose"
-BASE_FILE="test-env/compose/base.yaml"
-PROFILES_FILE="test-env/config/module-profiles.yaml"
-CLUSTER_FILE="test-env/config/cluster-scenarios.yaml"
+COMPOSE_DIR="${PROJECT_ROOT}/infra/compose"
+BASE_FILE="infra/compose/base.yaml"
+PROFILES_FILE="infra/config/module-profiles.yaml"
+CLUSTER_FILE="infra/config/cluster-scenarios.yaml"
 
 # ── 解析参数 ──
 MODULE_NAME=""
@@ -183,7 +183,7 @@ fi
 if echo "${PROFILES[@]}" | grep -qE '(mysql|all)'; then
   echo ""
   echo "▶ Step 2.5/5: MySQL init SQL — 建库建表"
-  INIT_SQL="${PROJECT_ROOT}/test-env/config/mysql-init-all.sql"
+  INIT_SQL="${PROJECT_ROOT}/infra/config/mysql-init-all.sql"
   if [ -f "${INIT_SQL}" ]; then
     MYSQL_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i mysql | head -1)
     if [ -n "${MYSQL_CNT}" ]; then

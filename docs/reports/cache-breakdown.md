@@ -2,7 +2,7 @@
 
 > **文档类型**：单模块调研 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Redis-Cache-Breakdown
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module SpringBoot-Redis-Cache-Breakdown`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module SpringBoot-Redis-Cache-Breakdown`
 > **可复现性**：✅
 
 ---
@@ -102,7 +102,7 @@
 
 ### 5.1 可复现性检查清单
 
-- [ ] `./test-env/scripts/run-integration.sh --module SpringBoot-Redis-Cache-Breakdown`（profile `mysql redis`）
+- [ ] `./infra/scripts/run-integration.sh --module SpringBoot-Redis-Cache-Breakdown`（profile `mysql redis`）
 - [ ] 预期：IntegrationTCase 通过，三阶段防护链路正常
 
 ---

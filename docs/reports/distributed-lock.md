@@ -2,7 +2,7 @@
 
 > **场景**：同一个命题（"如何实现分布式互斥锁"）的 4 种技术方案横向对比
 > **模块**：Distributed-Lock-Mysql · Distributed-Lock-Redis · Distributed-Lock-Zookeeper · Distributed-Lock-Zookeeper-Curator
-> **调研日期**：2026-12-06 · **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **调研日期**：2026-12-06 · **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 
 ---
 
@@ -251,19 +251,19 @@
 
 ```bash
 # MySQL 悲观锁
-./test-env/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Mysql
+./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Mysql
 # 需要 profile: mysql
 
 # Redis SETNX + Lua
-./test-env/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Redis
+./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Redis
 # 需要 profile: redis
 
 # ZK 原生临时顺序节点
-./test-env/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Zookeeper
+./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Zookeeper
 # 需要 profile: zookeeper
 
 # ZK Curator InterProcessMutex（3 节点集群）
-./test-env/scripts/run-integration.sh --override zk-cluster --module SpringBoot-Distributed-Lock-Zookeeper-Curator
+./infra/scripts/run-integration.sh --override zk-cluster --module SpringBoot-Distributed-Lock-Zookeeper-Curator
 # 需要 profile: zookeeper + override: zk-cluster
 ```
 

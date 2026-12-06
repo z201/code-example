@@ -2,7 +2,7 @@
 
 > **文档类型**：场景报告 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Aop-Log · SpringBoot-Mybatis-Audit
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅
 
 ---
@@ -115,8 +115,8 @@ MySQL（独立 MybatisInterceptor 同时在干主键/时间注入）
 
 ### 5.1 可复现性检查清单
 
-- [ ] Aop-Log：`./test-env/scripts/run-integration.sh --module SpringBoot-Aop-Log`
-- [ ] Mybatis-Audit：`./test-env/scripts/run-integration.sh --module SpringBoot-Mybatis-Audit`（profile `mysql`）
+- [ ] Aop-Log：`./infra/scripts/run-integration.sh --module SpringBoot-Aop-Log`
+- [ ] Mybatis-Audit：`./infra/scripts/run-integration.sh --module SpringBoot-Mybatis-Audit`（profile `mysql`）
 
 ---
 

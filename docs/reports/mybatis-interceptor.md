@@ -2,7 +2,7 @@
 
 > **文档类型**：场景报告 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Mybatis-Explain · SpringBoot-Mybatis-Snowflake · SpringBoot-Mybatis-Audit（拦截器部分）
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅
 
 ---

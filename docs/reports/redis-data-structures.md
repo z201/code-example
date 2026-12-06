@@ -2,7 +2,7 @@
 
 > **文档类型**：场景报告 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Redis-Bloom · SpringBoot-Redis-Geo · SpringBoot-Redis-Scan
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module <模块名>`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module <模块名>`
 > **可复现性**：✅
 
 ---

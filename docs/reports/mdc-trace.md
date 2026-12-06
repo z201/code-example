@@ -2,7 +2,7 @@
 
 > **文档类型**：单模块调研 · **调研日期**：2026-12-06
 > **代码范围**：SpringBoot-Mdc-Log
-> **SOP 配套**：`test-env/scripts/run-integration.sh --module SpringBoot-Mdc-Log`
+> **SOP 配套**：`infra/scripts/run-integration.sh --module SpringBoot-Mdc-Log`
 > **可复现性**：✅
 
 ---

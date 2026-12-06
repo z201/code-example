@@ -6,10 +6,10 @@
 # 清理范围：target/failsafe-reports/ + target/site/jacoco/
 #
 # 用法：
-#   ./test-env/scripts/cleanup-reports.sh          默认 7 天保留
-#   ./test-env/scripts/cleanup-reports.sh 30        保留 30 天
-#   ./test-env/scripts/cleanup-reports.sh --dry-run 预览不删除
-#   ./test-env/scripts/cleanup-reports.sh --all      删除所有
+#   ./infra/scripts/cleanup-reports.sh          默认 7 天保留
+#   ./infra/scripts/cleanup-reports.sh 30        保留 30 天
+#   ./infra/scripts/cleanup-reports.sh --dry-run 预览不删除
+#   ./infra/scripts/cleanup-reports.sh --all      删除所有
 
 set -euo pipefail
 

@@ -6,8 +6,8 @@
 # 纯 shell + docker compose + watch，零额外依赖
 #
 # 用法：
-#   ./test-env/scripts/watch-stacks.sh          默认 2 秒刷新
-#   ./test-env/scripts/watch-stacks.sh 5        5 秒刷新
+#   ./infra/scripts/watch-stacks.sh          默认 2 秒刷新
+#   ./infra/scripts/watch-stacks.sh 5        5 秒刷新
 #   CTRL+C 退出
 
 set -uo pipefail
@@ -15,7 +15,7 @@ set -uo pipefail
 PREFIX="example-test"
 INTERVAL=${1:-2}
 PROJECT_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-COMPOSE_FILE="${PROJECT_ROOT}/test-env/compose/base.yaml"
+COMPOSE_FILE="${PROJECT_ROOT}/infra/compose/base.yaml"
 
 WATCH_CMD="
 clear
@@ -56,9 +56,9 @@ if ! docker compose -f ${COMPOSE_FILE} ls -a 2>/dev/null | grep '${PREFIX}' | gr
 fi
 
 echo ''
-echo '💡  清理残留: PROJECT_NAME=<栈名> ./test-env/scripts/run-integration.sh cleanup'
+echo '💡  清理残留: PROJECT_NAME=<栈名> ./infra/scripts/run-integration.sh cleanup'
 echo '📜  查看日志: PROJECT_NAME=<栈名> docker compose logs -f test-runner'
-echo '🧹  清理报告: ./test-env/scripts/cleanup-reports.sh'
+echo '🧹  清理报告: ./infra/scripts/cleanup-reports.sh'
 echo '═══════════════════════════════════════════════════════════════════════'
 "
 
