@@ -51,25 +51,38 @@ public class MybatisInterceptor implements Interceptor {
                 }
                 String sql = getSql(boundSql, mappedStatement);
                 log.info("EXPLAIN  \n {}", SqlUtil.formatSql(sql));
-                Statement stmt = executor.getTransaction().getConnection().createStatement();
-                stmt.execute("EXPLAIN " + sql + " ;");
-                ResultSet rs = stmt.getResultSet();
-                ExplainResultDto explainResultVo = null;
-                while (rs.next()) {
-                    explainResultVo = new ExplainResultDto();
-                    explainResultVo.setId(rs.getString("id"));
-                    explainResultVo.setSelectType(rs.getString("select_type"));
-                    explainResultVo.setTable(rs.getString("table"));
-                    explainResultVo.setPartitions(rs.getString("partitions"));
-                    explainResultVo.setType(rs.getString("type"));
-                    explainResultVo.setPossibleKeys(rs.getString("possible_keys"));
-                    explainResultVo.setKey(rs.getString("key"));
-                    explainResultVo.setKeyLen(rs.getString("key_len"));
-                    explainResultVo.setRef(rs.getString("ref"));
-                    explainResultVo.setRows(rs.getString("rows"));
-                    explainResultVo.setFiltered(rs.getString("filtered"));
-                    explainResultVo.setExtra(rs.getString("Extra"));
-                    explainResultList.add(explainResultVo);
+                try (Statement stmt = executor.getTransaction().getConnection().createStatement()) {
+                    stmt.execute("EXPLAIN " + sql);
+                    try (ResultSet rs = stmt.getResultSet()) {
+                        // DB 无关的 EXPLAIN ResultSet 解析
+                        // MySQL EXPLAIN 输出 12 列 (id/select_type/table/.../Extra)
+                        // PostgreSQL EXPLAIN 只输出 1 列 QUERY PLAN (文本格式)
+                        String productName = executor.getTransaction()
+                            .getConnection().getMetaData().getDatabaseProductName();
+                        while (rs.next()) {
+                            if (productName.contains("PostgreSQL")) {
+                                // PG EXPLAIN: 单列 QUERY PLAN，直接记日志
+                                String plan = rs.getString(1);
+                                log.info("PG EXPLAIN PLAN: {}", plan);
+                            } else {
+                                // MySQL EXPLAIN: 12 列结构化输出
+                                ExplainResultDto dto = new ExplainResultDto();
+                                dto.setId(rs.getString("id"));
+                                dto.setSelectType(rs.getString("select_type"));
+                                dto.setTable(rs.getString("table"));
+                                dto.setPartitions(rs.getString("partitions"));
+                                dto.setType(rs.getString("type"));
+                                dto.setPossibleKeys(rs.getString("possible_keys"));
+                                dto.setKey(rs.getString("key"));
+                                dto.setKeyLen(rs.getString("key_len"));
+                                dto.setRef(rs.getString("ref"));
+                                dto.setRows(rs.getString("rows"));
+                                dto.setFiltered(rs.getString("filtered"));
+                                dto.setExtra(rs.getString("Extra"));
+                                explainResultList.add(dto);
+                            }
+                        }
+                    }
                 }
             }
             return invocation.proceed();
