@@ -46,13 +46,27 @@ public class DistributedLockZookeeperCuratorTool implements InitializingBean {
 
     /**
      * 创建 watcher 事件
+     * ⚠️ Curator PathChildrenCacheEvent.getData() 对以下事件类型返回 null：
+     *   - INITIALIZED（首次缓存同步完成，无子节点数据）
+     *   - CONNECTION_SUSPENDED / RECONNECTED / LOST（连接事件，无节点）
+     *   - CHILD_REMOVED（节点已被删除，数据可能已清理）
+     * 必须判 null + 过滤事件类型，否则 NPE。
      */
     private void addWatcher(String path) throws Exception {
         final PathChildrenCache cache = new PathChildrenCache(curatorFramework, path, false);
         cache.start(PathChildrenCache.StartMode.POST_INITIALIZED_EVENT);
         cache.getListenable().addListener((client, event) -> {
-            String oldPath = event.getData().getPath();
-            log.info("success to release lock for path:{}", oldPath);
+            // 只关心 CHILD_ADDED（新锁创建）和 CHILD_REMOVED（锁释放）
+            PathChildrenCacheEvent.Type type = event.getType();
+            if (type != PathChildrenCacheEvent.Type.CHILD_ADDED
+                && type != PathChildrenCacheEvent.Type.CHILD_REMOVED) {
+                return;
+            }
+            // getData() 可能为 null（见方法注释）
+            if (event.getData() == null) {
+                return;
+            }
+            log.info("lock path change: type={}, path={}", type, event.getData().getPath());
         });
     }
 
