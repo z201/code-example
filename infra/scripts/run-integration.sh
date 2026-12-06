@@ -335,16 +335,23 @@ PG_DB="${PG_DB:-${MYSQL_DB}}"
 # ── 中间件连接参数（全部从 env 读，不再硬编码） ──
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-${MYSQL_ROOT_PASSWORD:-root}}"
 MYSQL_PORT_VALUE="${MYSQL_PORT_VALUE:-${MYSQL_PORT:-3307}}"
+MYSQL_HOST_VALUE="${MYSQL_HOST_VALUE:-${MYSQL_HOST:-127.0.0.1}}"
 REDIS_PORT_VALUE="${REDIS_PORT_VALUE:-${REDIS_PORT:-6380}}"
 REDIS_PASSWORD_VALUE="${REDIS_PASSWORD:-${REDIS_PASSWORD:-}}"
+REDIS_HOST_VALUE="${REDIS_HOST_VALUE:-${REDIS_HOST:-127.0.0.1}}"
 ZK_PORT_VALUE="${ZK_PORT_VALUE:-${ZK_PORT:-2182}}"
+ZK_HOST_VALUE="${ZK_HOST_VALUE:-${ZK_HOST:-127.0.0.1}}"
+ZK_NODES_VALUE="${ZK_NODES_VALUE:-${ZK_NODES:-127.0.0.1:${ZK_PORT_VALUE}}}"
+ZK_CURATOR_CONNECT_STRING_VALUE="${ZK_CURATOR_CONNECT_STRING_VALUE:-${ZK_CURATOR_CONNECT_STRING:-$ZK_NODES_VALUE}}"
+REDIS_SENTINEL_NODES_VALUE="${REDIS_SENTINEL_NODES_VALUE:-${REDIS_SENTINEL_NODES:-127.0.0.1:26380,127.0.0.1:26381,127.0.0.1:26382}}"
 PG_PORT_VALUE="${PG_PORT_VALUE:-${PG_PORT:-5433}}"
 PG_PASSWORD_VALUE="${PG_PASSWORD_VALUE:-${PG_PASSWORD:-root}}"
+PG_HOST_VALUE="${PG_HOST_VALUE:-${PG_HOST:-127.0.0.1}}"
 
-echo "🔧  MySQL: 127.0.0.1:${MYSQL_PORT_VALUE}, DB=${MYSQL_DB}"
-echo "🔧  PG:    127.0.0.1:${PG_PORT_VALUE}, DB=${PG_DB}"
-echo "🔧  Redis: 127.0.0.1:${REDIS_PORT_VALUE}"
-echo "🔧  Zookeeper: 127.0.0.1:${ZK_PORT_VALUE}"
+echo "🔧  MySQL: ${MYSQL_HOST_VALUE}:${MYSQL_PORT_VALUE}, DB=${MYSQL_DB}"
+echo "🔧  PG:    ${PG_HOST_VALUE}:${PG_PORT_VALUE}, DB=${PG_DB}"
+echo "🔧  Redis: ${REDIS_HOST_VALUE}:${REDIS_PORT_VALUE}"
+echo "🔧  Zookeeper: ${ZK_HOST_VALUE}:${ZK_PORT_VALUE}"
 
 # ── 构建 Maven -D 参数 ──
 MVN_D_ARGS=""
@@ -352,39 +359,39 @@ for p in "${PROFILES[@]}"; do
   case "$p" in
     mysql)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
-      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_PORT_VALUE}/${MYSQL_DB}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://${MYSQL_HOST_VALUE}:${MYSQL_PORT_VALUE}/${MYSQL_DB}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
-      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=${MYSQL_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dmysql.host=${MYSQL_HOST_VALUE} -Dmysql.port=${MYSQL_PORT_VALUE}"
       ;;
     postgres)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
-      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:${PG_PORT_VALUE}/${PG_DB}"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:postgresql://${PG_HOST_VALUE}:${PG_PORT_VALUE}/${PG_DB}"
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=org.postgresql.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=postgres -Dspring.datasource.password=${PG_PASSWORD_VALUE}"
       MVN_D_ARGS+=" -Dspring.profiles.active=test-postgres"
-      MVN_D_ARGS+=" -Dpostgres.host=127.0.0.1 -Dpostgres.port=${PG_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dpostgres.host=${PG_HOST_VALUE} -Dpostgres.port=${PG_PORT_VALUE}"
       ;;
     redis)
-      MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=${REDIS_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dredis.host=127.0.0.1 -Dredis.port=${REDIS_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dspring.redis.host=${REDIS_HOST_VALUE} -Dspring.redis.port=${REDIS_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dredis.host=${REDIS_HOST_VALUE} -Dredis.port=${REDIS_PORT_VALUE}"
       ;;
     zookeeper)
-      MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:${ZK_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=127.0.0.1:${ZK_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=${ZK_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.address=${ZK_HOST_VALUE}:${ZK_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=${ZK_CURATOR_CONNECT_STRING_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.host=${ZK_HOST_VALUE} -Dzookeeper.port=${ZK_PORT_VALUE}"
       ;;
     all)
       MVN_D_ARGS+=" -Dspring.sql.init.mode=never"
-      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_PORT_VALUE}/${MYSQL_DB}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MVN_D_ARGS+=" -Dspring.datasource.url=jdbc:mysql://${MYSQL_HOST_VALUE}:${MYSQL_PORT_VALUE}/${MYSQL_DB}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
-      MVN_D_ARGS+=" -Dmysql.host=127.0.0.1 -Dmysql.port=${MYSQL_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dspring.redis.host=127.0.0.1 -Dspring.redis.port=${REDIS_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dredis.host=127.0.0.1 -Dredis.port=${REDIS_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dzookeeper.address=127.0.0.1:${ZK_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=127.0.0.1:${ZK_PORT_VALUE}"
-      MVN_D_ARGS+=" -Dzookeeper.host=127.0.0.1 -Dzookeeper.port=${ZK_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dmysql.host=${MYSQL_HOST_VALUE} -Dmysql.port=${MYSQL_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dspring.redis.host=${REDIS_HOST_VALUE} -Dspring.redis.port=${REDIS_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dredis.host=${REDIS_HOST_VALUE} -Dredis.port=${REDIS_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.address=${ZK_HOST_VALUE}:${ZK_PORT_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.curator.connectString=${ZK_CURATOR_CONNECT_STRING_VALUE}"
+      MVN_D_ARGS+=" -Dzookeeper.host=${ZK_HOST_VALUE} -Dzookeeper.port=${ZK_PORT_VALUE}"
       ;;
   esac
 done
