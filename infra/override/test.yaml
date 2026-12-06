@@ -121,9 +121,9 @@ services:
       - /tmp
 
     healthcheck:
-      start_period: 20s
-      interval: 5s
-      timeout: 3s
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
       retries: 30
 
     # ── ❌ 不 bind mount zoo.conf / jaas.conf ──
