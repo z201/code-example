@@ -61,8 +61,14 @@ services:
       #    不要写 seccomp=default / seccomp:default
       #    compose spec: seccomp 只支持 unconfined 或文件路径
       #    想禁用才写 seccomp=unconfined；想自定义才写 seccomp=/path/to.json
+    # ⚠️ 不能 cap_drop: [ALL] — MySQL entrypoint 需要 CAP_SETUID 切 mysql 用户
+    #    与 PG/Redis/ZK 统一：显式 drop 高危能力集
     cap_drop:
-      - ALL
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
       - NET_RAW                        # mysqladmin ping healthcheck
     read_only: true
@@ -155,8 +161,13 @@ services:
     security_opt:
       - no-new-privileges:true
       # seccomp: 同上，不写 = daemon 默认
+    # ⚠️ 不能 cap_drop: [ALL] — Redis entrypoint 需要 CAP_SETUID 切 redis 用户
     cap_drop:
-      - ALL
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
       - NET_RAW                        # redis-cli ping healthcheck
     read_only: true
@@ -207,8 +218,13 @@ services:
     security_opt:
       - no-new-privileges:true
       # seccomp: 同上
+    # ⚠️ 不能 cap_drop: [ALL] — ZK entrypoint 需要 CAP_CHOWN 改 /data 所有权
     cap_drop:
-      - ALL
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
       - NET_RAW                        # bash /dev/tcp healthcheck
     read_only: true

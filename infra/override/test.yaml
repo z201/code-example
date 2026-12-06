@@ -48,12 +48,15 @@ services:
     # ── 容器安全 ──
     security_opt:
       - no-new-privileges:true
+    # ⚠️ 不能 cap_drop: [ALL] — MySQL entrypoint 需要 CAP_SETUID 切 mysql 用户
     cap_drop:
-      - ALL
-    # mysqladmin ping healthcheck 需要 NET_RAW（建立 TCP 连接）
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
       - NET_RAW
-    # 读根文件系统 + 显式 writable data mount
     read_only: true
     tmpfs:
       - /tmp
@@ -128,10 +131,15 @@ services:
 
     security_opt:
       - no-new-privileges:true
+    # ⚠️ 不能 cap_drop: [ALL] — Redis entrypoint 需要 CAP_SETUID
     cap_drop:
-      - ALL
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
-      - NET_RAW                        # redis-cli ping healthcheck
+      - NET_RAW
     read_only: true
     tmpfs:
       - /tmp
@@ -158,10 +166,15 @@ services:
 
     security_opt:
       - no-new-privileges:true
+    # ⚠️ 不能 cap_drop: [ALL] — ZK entrypoint 需要 CAP_CHOWN 改 /data
     cap_drop:
-      - ALL
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
     cap_add:
-      - NET_RAW                        # bash /dev/tcp healthcheck
+      - NET_RAW
     read_only: true
     tmpfs:
       - /tmp
