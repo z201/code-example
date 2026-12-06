@@ -16,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -130,5 +131,69 @@ public class SpringBootMybatisBatchIntegrationTCase {
         assertEquals(size, total, "batchInsert 5000 条后 count 应为 5000");
         log.info("✅ 5000 条 batchInsert: {}ms, count={}", elapsed, total);
         assertTrue(elapsed < 5000, "5000 条 batchInsert 应 < 5s（实际 " + elapsed + "ms）");
+    }
+
+    // ── Test 5: batchSave 异常路径 — create_time=null 触发 NOT NULL 约束 → 回滚 → 返回 false ──
+
+    @Test
+    @Order(5)
+    void batchSave_illegalData_shouldReturnFalseAndRollback() {
+        // 构造一条合法 + 一条 create_time=null（触发 MySQL NOT NULL 约束）
+        List<TableData> mixed = Arrays.asList(
+            TableData.builder().createTime(1L).build(),
+            TableData.builder().createTime(null).build()  // NOT NULL 约束会拒绝
+        );
+        boolean ok = batchDao.batchSave(mixed, TableDataDao.class, (mapper, list) -> {
+            mapper.batchInsert((List<TableData>) list);
+        });
+        assertFalse(ok, "含 null createTime 的 batchSave 应返回 false（异常 → rollback）");
+
+        // 关键点：rollback 应让第一条合法记录也不落库
+        long total = count();
+        assertEquals(0, total, "batchSave 回滚后 count 应为 0（事务回滚了全批）");
+        log.info("✅ batchSave 异常回滚: ok=false, count={}（无残留）", total);
+    }
+
+    // ── Test 6: insert + selectList → 验证数据内容（不仅 count 对，createTime 值也要对） ──
+
+    @Test
+    @Order(6)
+    void insertThenSelectList_shouldReturnCorrectCreateTime() {
+        // 插 5 条已知 createTime 的数据
+        long baseTime = 1700000000000L;
+        for (int i = 0; i < 5; i++) {
+            TableData t = TableData.builder().createTime(baseTime + i).build();
+            tableDataDao.insert(t);
+        }
+
+        List<TableData> all = tableDataDao.selectList(new QueryWrapper<>());
+        assertEquals(5, all.size(), "selectList size 应为 5");
+        // 按 createTime 排序后验证每条值
+        all.sort((a, b) -> Long.compare(a.getCreateTime(), b.getCreateTime()));
+        for (int i = 0; i < 5; i++) {
+            final int idx = i;
+            assertEquals(baseTime + idx, all.get(idx).getCreateTime(),
+                "第 " + idx + " 条 createTime 应为 " + (baseTime + idx));
+            assertNotNull(all.get(idx).getId(), "每条记录的自增 id 不应为 null");
+        }
+        log.info("✅ insert+selectList 数据内容验证: count=5, createTime 全部匹配");
+    }
+
+    // ── Test 7: deleteById 删除单行 → count 验证 ──
+
+    @Test
+    @Order(7)
+    void deleteById_shouldRemoveOneRow() {
+        // 插 3 条
+        for (int i = 0; i < 3; i++) {
+            tableDataDao.insert(TableData.builder().createTime(1L + i).build());
+        }
+        assertEquals(3, count(), "插 3 条后 count=3");
+
+        // 删中间 id（id=2）
+        boolean deleted = tableDataDao.deleteById(2L) > 0;
+        assertTrue(deleted, "deleteById(2) 应返回 affected rows > 0");
+        assertEquals(2, count(), "deleteById 删 1 条后 count 应为 2");
+        log.info("✅ deleteById: delete one, remaining count=2");
     }
 }

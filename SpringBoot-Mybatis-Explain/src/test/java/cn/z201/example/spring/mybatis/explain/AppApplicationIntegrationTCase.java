@@ -158,4 +158,95 @@ public class AppApplicationIntegrationTCase {
         assertEquals(50, all.size(), "selectList size 应等于 selectCount");
         log.info("✅ count 一致性: count={}, list.size={}", count1, all.size());
     }
+
+    // ── Test 6: insert → updateById → selectById 回读验证 ──
+
+    @Test
+    @Order(6)
+    void insertThenUpdateByIdThenSelectById_shouldReflectUpdate() {
+        // 插 1 条
+        Account inserted = TestTool.create();
+        accountDao.insert(inserted);
+
+        // 修改字段
+        String newPhone = "13999990001";
+        String newUsrName = "测试用户-Updated";
+        Account update = new Account();
+        update.setId(1L);
+        update.setPhoneNumber(newPhone);
+        update.setUsrName(newUsrName);
+        boolean updated = accountDao.updateById(update) > 0;
+        assertTrue(updated, "updateById 应返回 affected rows > 0");
+
+        // 回读验证
+        Account found = accountDao.selectById(1L);
+        assertNotNull(found, "selectById(1) 应返回非 null");
+        assertEquals(newPhone, found.getPhoneNumber(), "phoneNumber 应更新为 " + newPhone);
+        assertEquals(newUsrName, found.getUsrName(), "usrName 应更新为 " + newUsrName);
+        log.info("✅ insert→updateById→selectById 回读: phone={}, usrName={}", found.getPhoneNumber(), found.getUsrName());
+    }
+
+    // ── Test 7: QueryWrapper 多条件组合 — eq + like ──
+
+    @Test
+    @Order(7)
+    void queryWrapper_eqAndLike_shouldFilterByTwoConditions() {
+        // 插 20 条，一半 name 包含 "张"
+        for (int i = 0; i < 10; i++) {
+            Account a = TestTool.create();
+            a.setIsEnable(true);
+            accountDao.insert(a);
+        }
+        for (int i = 0; i < 10; i++) {
+            Account a = TestTool.create();
+            a.setIsEnable(true);
+            a.setUsrName("张" + a.getUsrName());  // 加前缀 "张"
+            accountDao.insert(a);
+        }
+
+        // eq + like 组合查询
+        List<Account> result = accountDao.selectList(
+            new QueryWrapper<Account>()
+                .eq("is_enable", true)
+                .like("usr_name", "张")
+        );
+        // 结果不应超过 10（只有加了 "张" 前缀的），也不应多于 20（不会超过 is_enable=true 的总数）
+        assertTrue(result.size() >= 1 && result.size() <= 10,
+            "eq+like 组合应只命中包含 '张' 的，size=" + result.size() + " 应在 [1,10]");
+        // 验证每条命中记录都符合两个条件
+        for (Account a : result) {
+            assertTrue(Boolean.TRUE.equals(a.getIsEnable()), "is_enable 应为 true");
+            assertTrue(a.getUsrName().contains("张"), "usrName 应包含 '张' — 实际: " + a.getUsrName());
+        }
+        log.info("✅ QueryWrapper eq+like: size={}", result.size());
+    }
+
+    // ── Test 8: selectById 不存在的 id 应返回 null ──
+
+    @Test
+    @Order(8)
+    void selectById_nonExistentId_shouldReturnNull() {
+        // 表刚清空，id=999999 肯定不存在
+        Account found = accountDao.selectById(999999L);
+        assertNull(found, "selectById(999999) 不存在应返回 null");
+        log.info("✅ selectById 不存在的 id 返回 null");
+    }
+
+    // ── Test 9: insert → deleteById → selectById null ──
+
+    @Test
+    @Order(9)
+    void insertThenDeleteById_thenSelectById_shouldBeNull() {
+        accountDao.insert(TestTool.create());  // id=1
+
+        // deleteById
+        boolean deleted = accountDao.deleteById(1L) > 0;
+        assertTrue(deleted, "deleteById(1) 应返回 affected rows > 0");
+
+        // 回读验证已删除
+        Account found = accountDao.selectById(1L);
+        assertNull(found, "deleteById 后 selectById(1) 应返回 null");
+        assertEquals(0, accountDao.selectCount(new QueryWrapper<>()), "表应已空");
+        log.info("✅ insert→deleteById→selectById null 闭环: OK");
+    }
 }
