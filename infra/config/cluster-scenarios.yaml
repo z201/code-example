@@ -14,7 +14,8 @@ modules:
     override: zk-cluster
     mvn_override:
       zookeeper.address: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
-      curator.connectString: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
+      # ⚠️ key 必须和 CuratorConfiguration @Value("${zookeeper.curator.connectString}") 精确匹配
+      zookeeper.curator.connectString: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
 
   # ── Redis Sentinel（Redisson 哨兵模式）──
   SpringBoot-Redisson:

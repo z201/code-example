@@ -113,6 +113,20 @@ code-java-example/
 | healthcheck | 可简单 | 必须有 + start_period | 同左 + logging rotate |
 | ZK ALLOW_ANON | yes | yes | **no（JAAS）** |
 
+### Healthcheck 设计约束
+
+> 2026-12-07 远程验证后沉淀的硬规则，任何人修改 healthcheck 必须遵守：
+
+| 组件 | 命令 | 注意事项 |
+|------|------|----------|
+| MySQL | `mysqladmin ping -h localhost -p${MYSQL_ROOT_PASSWORD}` | `CMD`（不是 CMD-SHELL），不依赖 shell |
+| Redis | `redis-cli ping` | `CMD-SHELL`，密码变量在 compose 层传，健康检查兜底无密码 |
+| **Zookeeper** | **`bash -c 'echo ruok > /dev/tcp/localhost/2181'`** | **必须显式 bash -c！`CMD-SHELL` 用 `/bin/sh`（dash），dash 不支持 `/dev/tcp`**，会报 `Directory nonexistent` |
+
+ZK 集群三节点（zk1 / zk2 / zk3）的 healthcheck **全部在 zk-cluster.yaml 里自己定义**，override/test.yaml 里的 `zookeeper:` 匹配不到 cluster 新增的 `zookeeper2/3`（Compose 按服务名精确匹配）。
+
+ZK 集群启动顺序：zk1 → zk2（等 zk1 healthy）→ zk3（等 zk1 + zk2 都 healthy，quorum 已形成）。
+
 ---
 
 ### 快速启动命令
@@ -228,6 +242,14 @@ mvn spring-boot:run -Pdev
 本项目采用 Apache License 2.0 许可证，详见 [LICENSE](LICENSE) 文件。
 
 ## 版本历史
+
+### 1.1.1 (2026-12-07)
+- 🐛 **修复 Zookeeper healthcheck 永远超时**（三层根因）
+  1. `CMD-SHELL` 默认 `/bin/sh`（dash），dash 不支持 `/dev/tcp`，每一次探针都必 fail → 全部改为显式 `bash -c`
+  2. zk-cluster.yaml 的 zookeeper2/3 无 start_period（Compose override 按服务名精确匹配，匹配不到 cluster 新增节点）
+  3. base.yaml 全组件（mysql/redis/zk）也无 start_period 兜底；zk3 depends_on 链不完整（只等 zk1 不等 zk2）
+- 📝 **Phase 4 正式闭环**：README Docker Compose 章节同步实际状态（6 个 Docker-Compose-* 目录已 git rm、14 个模块级 Dockerfile 已删、pom 版本 2.7.18、Maven Profile 去掉 local/prod）
+- 🔧 **IntegrationTCase 修复**：SpringBoot-Distributed-Lock-Zookeeper 补 `ZooDefs` / `CreateMode` import
 
 ### 1.1.0 (2026-12-05)
 - 🐛 修复 Bom/pom.xml hutool.version 重复定义（保留 5.8.21）
