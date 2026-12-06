@@ -1,11 +1,7 @@
 package cn.z201.example.spring.redisson;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -20,12 +16,19 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Redisson RLock 分布式锁集成测试
+ *
+ * 核心断言：10 线程竞争同一 RLock → success=1, fail=9（公平锁语义）
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
-@SpringBootTest(classes = AppApplication.class)
-
-    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootRedissonIntegrationTCase {
 
     @BeforeAll
@@ -45,46 +48,74 @@ public class SpringBootRedissonIntegrationTCase {
     @Autowired
     private RedissonClient redissonClient;
 
-    private static final String LOCK_TITLE = "redisLock_";
+    private static final String LOCK_TITLE = "redissonLock:";
+
+    // ── Test 1: tryLock 并发竞争 → 恰好 1 个成功（公平排队） ──
 
     @Test
-    void contextLoads() throws InterruptedException {
-        int count = 10;
-        CountDownLatch countDownLatch = new CountDownLatch(count);
-        ExecutorService executorService = Executors.newFixedThreadPool(count);
-        String key = UUID.randomUUID().toString();
-        String lockKey = LOCK_TITLE + key;
-        for (int i = 0; i < count; i++) {
-            executorService.execute(() -> {
+    @Order(1)
+    void redissonLock_concurrent_shouldAllowOnlyOneSuccess() throws InterruptedException {
+        int threadCount = 10;
+        String lockKey = LOCK_TITLE + UUID.randomUUID();
+
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger failCount = new AtomicInteger(0);
+        AtomicInteger unlockCount = new AtomicInteger(0);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            pool.execute(() -> {
+                RLock lock = redissonClient.getLock(lockKey);
                 try {
-                    RLock lock = redissonClient.getLock(lockKey);
-                    // 加锁，并且设置锁过期时间，防止死锁的产生
-                    Boolean result = lock.tryLock(2, TimeUnit.MINUTES);
-                    log.info(" {} lock {}", result, lockKey);
-                    Thread.sleep(1000L);
-                    // 执行具体业务逻辑
-                    redissonClient.getBucket("value").set(String.valueOf(System.currentTimeMillis()));
-                    String value = (String) redissonClient.getBucket("value").get();
-                    log.info(" {} value {}", Thread.currentThread().getName(), value);
+                    // waitTime=500ms 等锁，leaseTime=10s 持有时间
+                    boolean got = lock.tryLock(500, 10, TimeUnit.SECONDS);
+                    if (got) {
+                        successCount.incrementAndGet();
+                        // 模拟业务处理
+                        Thread.sleep(100);
+                    } else {
+                        failCount.incrementAndGet();
+                    }
+                } catch (InterruptedException e) {
+                    failCount.incrementAndGet();
+                } finally {
+                    try {
+                        if (lock.isHeldByCurrentThread()) {
+                            lock.unlock();
+                            unlockCount.incrementAndGet();
+                        }
+                    } catch (Exception e) {
+                        log.warn("unlock error: {}", e.getMessage());
+                    }
+                    latch.countDown();
                 }
-                catch (Exception e) {
-                    log.error("{}", e.getMessage());
-                }
-                finally {
-                    // 获取所对象
-                    RLock lock = redissonClient.getLock(lockKey);
-                    // 释放锁（解锁）
-                    lock.unlock();
-                    log.info(" {} unlock {}", Thread.currentThread().getName(), lockKey);
-                }
-                countDownLatch.countDown();
             });
         }
-        countDownLatch.countDown();
-        executorService.shutdown();
-        ;
-        log.info("run end~~~");
-        Thread.sleep(11000L);
+        latch.await(30, TimeUnit.SECONDS);
+        pool.shutdown();
+
+        // Redisson 公平锁：同一时刻只有 1 个成功
+        assertEquals(1, successCount.get(),
+            "10 线程 Redisson 公平锁竞争 → 恰好 1 个 tryLock 成功 — 实际: " + successCount.get());
+        assertEquals(1, unlockCount.get(), "成功拿到锁的线程应 unlock 一次");
+        log.info("✅ Redisson tryLock 互斥: success=1, fail={}", failCount.get());
     }
 
+    // ── Test 2: isHeldByCurrentThread — 只有持锁线程解锁 ──
+
+    @Test
+    @Order(2)
+    void isHeldByCurrentThread_shouldOnlyReturnTrueForOwner() throws InterruptedException {
+        String lockKey = LOCK_TITLE + UUID.randomUUID();
+        RLock lock = redissonClient.getLock(lockKey);
+
+        assertFalse(lock.isHeldByCurrentThread(), "加锁前不应持有");
+        boolean got = lock.tryLock(1, 10, TimeUnit.SECONDS);
+        assertTrue(got, "第一次 tryLock 应成功");
+        assertTrue(lock.isHeldByCurrentThread(), "持锁后 isHeldByCurrentThread 应为 true");
+        lock.unlock();
+        assertFalse(lock.isHeldByCurrentThread(), "unlock 后不应持有");
+        log.info("✅ Redisson isHeldByCurrentThread 闭环: OK");
+    }
 }

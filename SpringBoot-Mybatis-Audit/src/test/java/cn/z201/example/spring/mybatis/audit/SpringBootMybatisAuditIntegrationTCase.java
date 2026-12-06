@@ -1,31 +1,32 @@
 package cn.z201.example.spring.mybatis.audit;
 
+import cn.z201.example.spring.mybatis.audit.persistence.dao.BizAuditLogDao;
+import cn.z201.example.spring.mybatis.audit.persistence.entity.BizAuditLog;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Audit 审计日志集成测试
+ *
+ * 覆盖：insert 单条 + batchInsert XML foreach + selectCount 回读 + event_type 过滤查询
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@AutoConfigureMockMvc
-// 指定单元测试方法顺序
-
-    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootMybatisAuditIntegrationTCase {
 
     @BeforeAll
@@ -42,24 +43,101 @@ public class SpringBootMybatisAuditIntegrationTCase {
         }
     }
 
-    @Test
-    public void initData() {
-        int count = 10;
-        CountDownLatch countDownLatch = new CountDownLatch(count);
-        ExecutorService executorService = Executors.newFixedThreadPool(count);
-        for (int i = 0; i < count; i++) {
-            executorService.execute(() -> {
-                // accountDao.insert(accountToolService.create());
-                countDownLatch.countDown();
-            });
-        }
-        try {
-            countDownLatch.await();
-        }
-        catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-        executorService.shutdown();
+    @Autowired
+    BizAuditLogDao auditLogDao;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void cleanup() {
+        jdbcTemplate.execute("DELETE FROM biz_audit_log");
     }
 
+    private BizAuditLog makeLog(String eventType, String eventTitle) {
+        BizAuditLog log = new BizAuditLog();
+        log.setEventType(eventType);
+        log.setEventTitle(eventTitle);
+        log.setEventDescription("集成测试自动生成 — " + eventType);
+        log.setEventTime(System.currentTimeMillis());
+        log.setOpTraceId("TRACE-" + System.nanoTime());
+        log.setUserId(1L);
+        return log;
+    }
+
+    // ── Test 1: insert 单条 + selectById 回读 ──
+
+    @Test
+    @Order(1)
+    void insertSingle_thenSelectById_shouldReturnCorrectFields() {
+        BizAuditLog log = makeLog("INSERT", "插入 account 表");
+        auditLogDao.insert(log);
+
+        BizAuditLog found = auditLogDao.selectById(log.getId());
+        assertNotNull(found, "selectById 应返回非 null");
+        assertEquals("INSERT", found.getEventType());
+        assertEquals("插入 account 表", found.getEventTitle());
+        assertEquals(1L, found.getUserId());
+        assertNotNull(found.getId(), "主键不应为 null");
+        log.info("✅ Audit insert 单条 + selectById: eventType=INSERT");
+    }
+
+    // ── Test 2: batchInsert XML foreach 10 条 ──
+
+    @Test
+    @Order(2)
+    void batchInsert_xml_shouldPersistAll() {
+        List<BizAuditLog> batch = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            batch.add(makeLog("SELECT", "查询列表 item-" + i));
+        }
+        int affected = auditLogDao.batchInsert(batch);
+        assertEquals(10, affected, "batchInsert 应返回影响行数 10");
+
+        long total = auditLogDao.selectCount(new QueryWrapper<>());
+        assertEquals(10, total, "batchInsert 后 count 应为 10");
+        log.info("✅ Audit batchInsert XML: affected=10, count=10");
+    }
+
+    // ── Test 3: QueryWrapper eq + like 组合查询 ──
+
+    @Test
+    @Order(3)
+    void queryWrapper_eqAndLike_shouldFilterByEventTypeAndTitle() {
+        // 插 15 条 — 10 条 SELECT + 5 条 UPDATE
+        for (int i = 0; i < 10; i++) {
+            auditLogDao.insert(makeLog("SELECT", "查询 item-" + i));
+        }
+        for (int i = 0; i < 5; i++) {
+            auditLogDao.insert(makeLog("UPDATE", "更新 account-" + i));
+        }
+
+        // eventType=SELECT AND title 包含 "item"
+        List<BizAuditLog> result = auditLogDao.selectList(
+            new QueryWrapper<BizAuditLog>().eq("event_type", "SELECT").like("event_title", "item")
+        );
+        assertEquals(10, result.size(), "eq+like 组合应返回 10 条 SELECT 记录");
+        // 断言每条 eventType 都对
+        for (BizAuditLog l : result) {
+            assertEquals("SELECT", l.getEventType());
+            assertTrue(l.getEventTitle().contains("item"));
+        }
+        log.info("✅ Audit QueryWrapper eq+like: 10/10 命中");
+    }
+
+    // ── Test 4: SELECT COUNT + INSERT COUNT 分别过滤 ──
+
+    @Test
+    @Order(4)
+    void selectCount_filteredByEventType_shouldBeCorrect() {
+        for (int i = 0; i < 5; i++) {
+            auditLogDao.insert(makeLog("DELETE", "删除 item-" + i));
+        }
+
+        long deleteCount = auditLogDao.selectCount(new QueryWrapper<BizAuditLog>().eq("event_type", "DELETE"));
+        long total = auditLogDao.selectCount(new QueryWrapper<>());
+        assertEquals(5, deleteCount, "DELETE 类型 count 应为 5");
+        assertEquals(5, total, "总 count 也应为 5");
+        log.info("✅ Audit selectCount 过滤: DELETE=5, total=5");
+    }
 }

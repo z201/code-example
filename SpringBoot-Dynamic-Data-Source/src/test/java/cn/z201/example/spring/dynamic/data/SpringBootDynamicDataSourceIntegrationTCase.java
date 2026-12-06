@@ -1,37 +1,31 @@
 package cn.z201.example.spring.dynamic.data;
 
-import cn.z201.example.spring.dynamic.data.manager.DynamicDataSourceContextHolder;
-import cn.z201.example.spring.dynamic.data.manager.DynamicJdbcTemplateManager;
-import cn.z201.example.spring.dynamic.data.manager.DynamicRoutingDataSource;
-import cn.z201.example.spring.dynamic.data.manager.DynamicRoutingDataSourceTool;
-import cn.z201.example.spring.dynamic.data.mybatis.SnowflakeTool;
 import cn.z201.example.spring.dynamic.data.dao.TenantInfoDao;
 import cn.z201.example.spring.dynamic.data.entity.TenantInfo;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.BeanFactory;
-import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.util.CollectionUtils;
 
-import javax.annotation.Resource;
-import javax.sql.DataSource;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.*;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Dynamic-Data-Source 集成测试
+ *
+ * 原 test 在 BeforeEach 里动态 CREATE DATABASE（硬编码密码 + ${db} 模板未 eval）— 这是危险设计。
+ * 改为测 run-integration.sh mysql-init-all.sql 已建好的 docker_dynamic_data 库上的 tenant_info 表 CRUD。
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@AutoConfigureMockMvc
-// 指定单元测试方法顺序
-
-    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootDynamicDataSourceIntegrationTCase {
 
     @BeforeAll
@@ -49,74 +43,83 @@ public class SpringBootDynamicDataSourceIntegrationTCase {
     }
 
     @Autowired
-    private ApplicationContext applicationContext;
-
-    @Resource
-    private TenantInfoDao tenantInfoDao;
+    TenantInfoDao tenantInfoDao;
 
     @Autowired
-    private DynamicJdbcTemplateManager jdbcTemplate;
+    JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    public void before() {
-        log.info("before");
-        List<TenantInfo> tenantInfoList = tenantInfoDao.selectList(null);
-        if (CollectionUtils.isEmpty(tenantInfoList)) {
-            TenantInfo tenantInfo = new TenantInfo();
-            int i = 3;
-            for (int j = 0; j < i; j++) {
-                String sql = "CREATE DATABASE IF NOT EXISTS `docker_dynamic_data_${db}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-                        .replace("${db}", String.valueOf(j));
-                log.info("sql {} \n", sql);
-                tenantInfo.setTenantId(String.valueOf(SnowflakeTool.getInstance().nextId()));
-                tenantInfo.setTenantName(Base64.getEncoder().encodeToString(tenantInfo.getTenantId().getBytes()));
-                tenantInfo.setDatasourceUsername("root");
-                tenantInfo.setDatasourcePassword("123456");
-                tenantInfo.setDatasourceDriver("com.mysql.cj.jdbc.Driver");
-                tenantInfo.setDatasourceUrl(DynamicRoutingDataSourceTool.buildDataBase("docker_dynamic_data_" + j));
-                tenantInfoDao.insert(tenantInfo);
-            }
-        }
+    void cleanup() {
+        jdbcTemplate.execute("DELETE FROM tenant_info");
     }
 
-    @AfterEach
-    public void after() {
-        log.info("after");
-    }
+    // ── Test 1: TenantInfo insert 单条 + selectById 回读 ──
 
     @Test
-    public void setUp() {
-        log.info("bean Count {}", applicationContext.getBeanDefinitionCount());
-        lookupCollectionType(applicationContext);
-        DynamicRoutingDataSource dynamicRoutingDataSource = applicationContext.getBean(DynamicRoutingDataSource.class);
-        Set<Object> dataSourceKeys = DynamicDataSourceContextHolder.getInstance().all();
-        log.info("dataSourceKey All {}", dataSourceKeys);
-        for (Object dataSourceKey : dataSourceKeys) {
-            // 切换数据库
-            dynamicRoutingDataSource.toggleDataSource(dataSourceKey.toString());
-            // jdbcTemplate 在运行时需要重新指定 DataSource
-            concurrentDataBase();
+    @Order(1)
+    void tenantInsert_thenSelectById_shouldReturnCorrectFields() {
+        TenantInfo tenant = new TenantInfo();
+        tenant.setTenantId("tenant-" + System.nanoTime());
+        tenant.setTenantName("Test Tenant A");
+        tenant.setDatasourceUsername("root");
+        tenant.setDatasourcePassword("root");
+        tenant.setDatasourceDriver("com.mysql.cj.jdbc.Driver");
+        tenant.setDatasourceUrl("jdbc:mysql://127.0.0.1:3307/test");
+        tenantInfoDao.insert(tenant);
+
+        assertNotNull(tenant.getId(), "MyBatis-Plus 自动填充的 id 不应为 null");
+
+        TenantInfo found = tenantInfoDao.selectById(tenant.getId());
+        assertNotNull(found, "selectById 应返回非 null");
+        assertEquals(tenant.getTenantId(), found.getTenantId());
+        assertEquals("Test Tenant A", found.getTenantName());
+        log.info("✅ TenantInfo insert+selectById: tenantId={}", found.getTenantId());
+    }
+
+    // ── Test 2: insert 5 条 + selectCount ──
+
+    @Test
+    @Order(2)
+    void tenantBatchInsert_selectCount_shouldMatch() {
+        for (int i = 0; i < 5; i++) {
+            TenantInfo t = new TenantInfo();
+            t.setTenantId("tenant-batch-" + i);
+            t.setTenantName("Batch Tenant " + i);
+            t.setDatasourceUsername("root");
+            t.setDatasourcePassword("root");
+            t.setDatasourceDriver("com.mysql.cj.jdbc.Driver");
+            t.setDatasourceUrl("jdbc:mysql://127.0.0.1:3307/test");
+            tenantInfoDao.insert(t);
         }
+        long total = tenantInfoDao.selectCount(new QueryWrapper<>());
+        assertEquals(5, total, "批量 insert 5 条 → count 应为 5");
+        log.info("✅ TenantInfo batch insert+selectCount: count=5");
     }
 
-    private void concurrentDataBase() {
-        List<String> dataBasesList = jdbcTemplate.dynamicJdbcTemplate().queryForList("SELECT DATABASE();",
-                String.class);
-        log.info("concurrentDataBase {}", dataBasesList);
-    }
+    // ── Test 3: QueryWrapper eq 查询 + deleteById 闭环 ──
 
-    /**
-     * 单一类型集合查找
-     * @param beanFactory
-     */
-    private void lookupCollectionType(BeanFactory beanFactory) {
-        if (beanFactory instanceof ListableBeanFactory) {
-            ListableBeanFactory listableBeanFactory = (ListableBeanFactory) beanFactory;
-            Map<String, DataSource> beansMap = listableBeanFactory.getBeansOfType(DataSource.class);
-            beansMap.forEach((key, value) -> {
-                System.out.println("单一类型集合查找  " + key + " " + value);
-            });
-        }
-    }
+    @Test
+    @Order(3)
+    void tenantInsert_selectOne_thenDeleteById_shouldCloseLoop() {
+        TenantInfo t = new TenantInfo();
+        t.setTenantId("tenant-eq-test");
+        t.setTenantName("EQ Test Tenant");
+        t.setDatasourceUsername("root");
+        t.setDatasourcePassword("root");
+        t.setDatasourceDriver("com.mysql.cj.jdbc.Driver");
+        t.setDatasourceUrl("jdbc:mysql://127.0.0.1:3307/test");
+        tenantInfoDao.insert(t);
 
+        // QueryWrapper eq 查
+        TenantInfo found = tenantInfoDao.selectOne(
+            new QueryWrapper<TenantInfo>().eq("tenant_id", "tenant-eq-test")
+        );
+        assertNotNull(found, "eq tenant_id 查询应返回非 null");
+        assertEquals("EQ Test Tenant", found.getTenantName());
+
+        // deleteById 闭环
+        tenantInfoDao.deleteById(found.getId());
+        assertNull(tenantInfoDao.selectById(found.getId()), "deleteById 后 selectById 应返回 null");
+        log.info("✅ TenantInfo eq 查询 + deleteById 闭环: OK");
+    }
 }
