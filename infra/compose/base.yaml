@@ -39,7 +39,11 @@ services:
       retries: 30
       start_period: 20s
 
-  # ── PostgreSQL 16 (对齐 MySQL 全变量化，profile: postgres / all) ──
+  # ── PostgreSQL 16 (profile: postgres / all) ──
+  # 配置文件挂载：base.yaml 不挂（场景差异由 override 控制）
+  #   dev.yaml:     bind mount postgresql.conf + pg_hba.conf（开发者可调参）
+  #   test.yaml:    不挂（镜像默认配置，测试确定性优先）
+  #   staging.yaml: bind mount postgresql.conf + pg_hba.conf（准生产固定配置）
   postgres:
     image: ${PG_IMAGE}
     profiles: [postgres, all]
@@ -48,11 +52,17 @@ services:
     environment:
       POSTGRES_PASSWORD: ${PG_PASSWORD}
       POSTGRES_DB: ${PG_DATABASE}
-      # 默认用户名=postgres，固定（不需要变量化，不暴露密码外的敏感配置）
+      # 默认用户名=postgres，固定（不需要变量化）
+    # ⚠️ 不挂 postgresql.conf（由 override 按场景决定是否挂载）
+    # command 参数留给 env 变量微调（PG 支持 -c 参数覆盖 postgresql.conf 值）
+    command:
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-128MB}
     volumes:
       - postgres-base-data:/var/lib/postgresql/data
     # healthcheck：pg_isready 是 PG 官方自带探针，比 psql 更轻量
-    # 返回 0 表示 server 已接受连接（不做查询确认，避免初始化阶段误杀）
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

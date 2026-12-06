@@ -56,6 +56,16 @@ services:
       # zoo.cfg 里 dataDir / tickTime / initLimit 可手动调
       - ./infra/middleware/zookeeper/zoo.cfg:/conf/zoo.cfg:ro
 
+  postgres:
+    # ── PostgreSQL dev 场景挂载（与 mysql/redis/zookeeper 对齐） ──
+    volumes:
+      - ./data/dev-postgres:/var/lib/postgresql/data
+      # ── 配置文件：dev 场景专属 ──
+      # postgresql.conf 里 max_connections / shared_buffers / log_min_duration_statement 可手动调
+      # pg_hba.conf 里认证方式（trust / scram-sha-256）可手动改
+      - ./infra/middleware/postgres/postgresql.conf:/var/lib/postgresql/data/postgresql.conf:ro
+      - ./infra/middleware/postgres/pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf:ro
+
 # dev-local 不需要指定 network（base.yaml 默认 bridge 即可）
 # 不需要 resources limits（开发者自己管机器资源）
 # 不需要 cap_drop / read_only / security_opt（开发环境便利优先）

@@ -110,9 +110,11 @@ services:
       timeout: 3s
       retries: 30
 
-    # ── ❌ 不 bind mount postgresql.conf ──
-    # 测试场景用镜像默认配置，参数通过 .env POSTGRES_* 变量控制
+    # ── ❌ 不 bind mount postgresql.conf / pg_hba.conf ──
+    # 测试场景用镜像默认配置（initdb 生成的 postgresql.conf）
+    # 参数通过 base.yaml command -c 参数 + .env PG_MAX_CONNECTIONS/PG_SHARED_BUFFERS 控制
     # 确保测试确定性，避免自定义 conf 污染 PG 行为
+    # 如需调试（看慢查询日志等），可临时加 bind mount 或改成 dev 场景
 
   redis:
     volumes:

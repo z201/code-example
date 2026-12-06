@@ -22,8 +22,9 @@
 #   test-e2e:     ❌ 零 conf（纯 command + env）+ named volume（零残留）
 #   staging:      ❌ 零 conf（纯 command + env）+ named volume
 #                 ⚠️ ZK JAAS 例外 — DigestLoginModule 必须文件
-#                    通过 JVM env 变量 -Djava.security.auth.login.config=
-#                    无法用环境变量直接传递，必须挂载 jaas.conf 文件
+#                    ⚠️ PG 例外 — postgresql.conf + pg_hba.conf 必须文件
+#                       认证方式（trust/scram-sha-256）和网络限制（172.18.0.0/16）
+#                       无法通过 env 变量直接传递，必须挂载 conf 文件
 #
 # 关键覆盖点：
 #   ✅ resources: limits + reservations（必须有）
@@ -86,6 +87,57 @@ services:
     # ── ❌ 不 bind mount my.cnf ──
     # 字符集/排序通过 base.yaml command 传参 + .env.staging 变量
     # staging 完全用 env 管理配置，不挂 conf 文件
+
+  postgres:
+    # ── ⚠️ PG conf 挂载：staging 第二个文件例外（继 ZK JAAS 之后） ──
+    # PG 认证配置（pg_hba.conf）和完整参数（postgresql.conf）无法全靠 env 传递
+    #   - pg_hba.conf 控制哪些 IP 可以连、用 trust 还是 scram-sha-256
+    #   - postgresql.conf 控制 shared_buffers / WAL / autovacuum 等
+    # base.yaml command -c 参数只覆盖 2 个关键值（max_connections / shared_buffers）
+    volumes:
+      - postgres-base-data:/var/lib/postgresql/data
+      - ./infra/middleware/postgres/postgresql.conf:/var/lib/postgresql/data/postgresql.conf:ro
+      - ./infra/middleware/postgres/pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf:ro
+
+    deploy:
+      resources:
+        limits:
+          cpus: '${PG_CPU_LIMIT:-1}'
+          memory: '${PG_MEM_LIMIT:-1G}'
+        reservations:
+          cpus: '${PG_CPU_RESERVE:-0.5}'
+          memory: '${PG_MEM_RESERVE:-512M}'
+
+    security_opt:
+      - no-new-privileges:true
+      # seccomp: 不写 = daemon 默认（同 mysql/redis/zookeeper）
+    # ⚠️ PG 不能 cap_drop: [ALL] — initdb 需要 CAP_CHOWN/CAP_FOWNER
+    #    与 test.yaml 同样策略：显式 drop 高危能力集
+    cap_drop:
+      - SYS_ADMIN
+      - NET_ADMIN
+      - SYS_MODULE
+      - SYS_TIME
+      - SYS_PTRACE
+      - NET_RAW
+    cap_add:
+      - NET_RAW                      # pg_isready healthcheck
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+
+    healthcheck:
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   redis:
     volumes:
