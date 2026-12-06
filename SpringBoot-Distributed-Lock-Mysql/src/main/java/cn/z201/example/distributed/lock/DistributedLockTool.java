@@ -22,25 +22,26 @@ public class DistributedLockTool {
 
     public Boolean lock(String key, String value) {
         try {
-            // 简单的sql执行
-            String insertSql = "INSERT INTO `distributed_lock`(`lock_id`, `lock_value`)" + " VALUES (?, ?)";
+            // 反引号已删 — PG 不支持，两边都工作
+            // 核心机制：唯一键约束保证 INSERT 互斥（MySQL 和 PG 行为一致）
+            String insertSql = "INSERT INTO distributed_lock(lock_id, lock_value) VALUES (?, ?)";
             return jdbcTemplate.update(insertSql, key, value) > 0;
         }
         catch (RuntimeException e) {
-
+            // 唯一键冲突（DuplicateKeyException）或其他 DB 错误 → 锁获取失败
         }
         return false;
     }
 
     @Transactional
     public Boolean unLock(String key, String value) {
+        // FOR UPDATE MySQL/PG 都支持（PG 8.4+）
         String sql = "SELECT * FROM distributed_lock WHERE lock_id = ? FOR UPDATE";
         Map<String, Object> lock = new HashMap<>();
         try {
             lock = jdbcTemplate.queryForMap(sql, key);
         }
         catch (EmptyResultDataAccessException e) {
-            // 防止查询不到数据报错
             return false;
         }
         if (CollectionUtils.isEmpty(lock)) {
@@ -48,7 +49,7 @@ public class DistributedLockTool {
         }
         else {
             if (Objects.equals(lock.get("lock_value"), value)) {
-                sql = "DELETE FROM `distributed_lock` WHERE lock_id = ?";
+                sql = "DELETE FROM distributed_lock WHERE lock_id = ?";
                 return jdbcTemplate.update(sql, key) > 0;
             }
         }

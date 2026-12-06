@@ -3,7 +3,7 @@
 <mapper namespace="cn.z201.example.spring.mybatis.batch.dao.TableDataDao">
 
     <insert id="batchInsert">
-        INSERT INTO `table_data`(`create_time`)
+        INSERT INTO table_data(create_time)
         VALUES
         <foreach collection="tableDataList" item="item" index="index" separator=",">
             (#{item.createTime})
