@@ -82,7 +82,7 @@
         <!-- PostgreSQL JDBC Driver（42.7.8 支持 PG 16 + JDK 8+）
              用于 PostgreSQL 兼容性测试（run-integration.sh -pg-mode postgres）
              只在 integration-test 阶段生效，scope=test -->
-        <postgresql.version>42.7.8</postgresql.version>
+        <postgresql.version>42.7.12</postgresql.version>
     </properties>
 
     <!-- 依赖管理 -->
