@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:mysql://dev.mysql.z201.cn:3306/docker_mysql_redis?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
-    username: root
-    password: 123456
+    url: jdbc:mysql://${MYSQL_HOST:dev.mysql.z201.cn}:${MYSQL_PORT:3306}/docker_mysql_redis?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+    username: ${MYSQL_ROOT_USER:root}
+    password: ${MYSQL_ROOT_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.zaxxer.hikari.HikariDataSource
     hikari: # https://github.com/brettwooldridge/HikariCP (uses milliseconds for all time values)
@@ -14,7 +14,7 @@ spring:
   redis:
     host: dev.redis.z201.cn
     port: 6379
-    password: root
+    password: ${MYSQL_ROOT_PASSWORD:root}
     database: 0
     lettuce:
       pool:

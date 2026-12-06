@@ -2,7 +2,7 @@ spring:
   redis:
     host: dev.redis.z201.cn
     port: 6379
-    password: root
+    password: ${MYSQL_ROOT_PASSWORD:root}
     database: 0
     lettuce:
       pool:
