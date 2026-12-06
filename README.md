@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/z201/code-java-example)
 [![Java](https://img.shields.io/badge/Java-1.8-orange.svg)](https://adoptium.net/)
 [![SpringBoot](https://img.shields.io/badge/SpringBoot-2.7.6-green.svg)](https://spring.io/projects/spring-boot)
-[![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](./LICENSE)
 
 本项目是一个综合性的 Java 技术示例集合，涵盖 Spring Boot、Redis、MySQL、Zookeeper 等多个技术领域的实践案例。
 
@@ -17,7 +17,13 @@ code-java-example/
 ├── Java-*/ (4个)                 # Java 基础工具模块
 ├── Spring-*/ (3个)               # Spring 核心示例
 ├── SpringBoot-*/ (26个)          # Spring Boot 应用模块
-└── Docker-Compose-*/ (6个)       # 基础设施编排（独立于 Maven module）
+├── infra/                        # 🆕 统一基础设施（Phase 4 Config as Environment）
+│   ├── compose/                  #   骨架层（base + cluster override，全 ${VAR}）
+│   ├── override/                 #   场景差异化层（dev/test/staging 安全规格）
+│   ├── middleware/                #   中间件配置归档（my.cnf / redis.conf / jaas.conf）
+│   ├── config/                    #   环境变量契约 + module-profiles + init SQL
+│   └── scripts/                   #   run-integration.sh + watch-stacks.sh
+└── Docker-Compose-*/ (6个)       # ⚠️ DEPRECATED — 请改用 infra/（头部已加注释）
 ```
 
 ## 中间件使用情况
@@ -25,14 +31,14 @@ code-java-example/
 ### 数据存储
 | 中间件名称 | 版本 | 用途说明 |
 |-----------|------|----------|
-| Redis | 5.0.6 | 分布式缓存、布隆过滤器、延迟队列、地理位置服务 |
-| MySQL | 8.0 | 关系型数据库，支持动态数据源、审计、批处理等功能 |
+| Redis | 6.2.17 | 分布式缓存、布隆过滤器、延迟队列、地理位置服务 |
+| MySQL | 8.0.23 | 关系型数据库，支持动态数据源、审计、批处理等功能 |
 
 ### 分布式协调
 | 中间件名称 | 版本 | 用途说明 |
 |-----------|------|----------|
-| Zookeeper | 3.8.6 | 分布式锁实现 |
-| Redis Sentinel | 5.0.6 | Redis 高可用方案 |
+| Zookeeper | 3.9.5 | 分布式锁实现 |
+| Redis Sentinel | 6.2.17 | Redis 高可用方案 |
 
 ## Maven 模块说明
 
@@ -83,16 +89,67 @@ code-java-example/
 
 ## Docker Compose 基础设施
 
-项目包含 6 个独立的 Docker Compose 编排配置，位于 `Docker-Compose-*` 目录下：
+### 统一入口：`infra/`（Phase 4 已闭环 ✅）
 
-| 目录 | 服务 | 说明 |
+`infra/` 是唯一正确的基础设施入口，采用 Config as Environment + 场景 override 分层架构：
+
+| 目录 | 职责 | 说明 |
 |------|------|------|
-| Docker-Compose-Mysql | MySQL 8.0 | 含持久化卷、初始化脚本、健康检查 |
-| Docker-Compose-Redis | Redis 5.0.6 | 单节点 Redis |
-| Docker-Compose-Redis-Master-Slave | Redis 主从复制 | 1主2从 |
-| Docker-Compose-Redis-Sentinel | Redis Sentinel | 3 Sentinel 高可用集群 |
-| Docker-Compose-Zookeeper | Zookeeper 单机 | 3.8.6 版本 |
-| Docker-Compose-Zookeeper-Curator | Zookeeper 集群 | 3节点 + Curator 客户端 |
+| `infra/compose/` | **骨架层** | 只有服务结构，所有值走 `${VAR}`；4 个文件（base + 3 cluster override） |
+| `infra/override/` | **场景层** | 三场景差异化安全规格；dev（宽松）/ test（中等）/ staging（严格） |
+| `infra/middleware/` | **中间件配置层** | my.cnf / redis.conf / sentinel.conf / zoo.conf / jaas.conf |
+| `infra/config/` | **环境变量层** | `.env.example`（提交 Git）+ `.env` / `.env.staging`（.gitignore） |
+| `infra/scripts/` | **SOP 层** | `run-integration.sh` 零硬编码，全部从 `.env` 读 |
+
+### 三场景安全规格矩阵
+
+| 安全项 | dev-local | test-e2e | staging |
+|--------|-----------|----------|---------|
+| 密码管理 | `.env` + `${VAR}` | `.env` + `${VAR}` | `.env.staging` + chmod 600 |
+| password 强度 | root | root | **强密码** |
+| cap_drop | 可无 | [ALL] + NET_RAW | [ALL] + NET_RAW + seccomp |
+| read_only rootfs | 可读写 | ✅ | ✅ + writable data mount |
+| resources limits | 可缺省 | ✅ 必须有 | ✅ 必须有 + reservations |
+| healthcheck | 可简单 | 必须有 + start_period | 同左 + logging rotate |
+| ZK ALLOW_ANON | yes | yes | **no（JAAS）** |
+
+### Docker-Compose-* 老目录（⚠️ DEPRECATED）
+
+6 个 `Docker-Compose-*` 目录已废弃，每个 `docker-compose.yml` 头部加了 DEPRECATED 注释指向 `infra/`。保留作为历史参考，不再维护。
+
+---
+
+### 快速启动命令
+
+```bash
+# 🔶 最常用：集成测试一键跑
+./infra/scripts/run-integration.sh --module SpringBoot-Mybatis-Explain
+./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Zookeeper-Curator
+./infra/scripts/run-integration.sh --module SpringBoot-Distributed-Lock-Mysql --env .env.staging
+
+# 🟢 本地开发（最宽松，bind mount data 方便 IDE 调试）
+docker compose --env-file infra/config/.env \
+  -f infra/compose/base.yaml -f infra/override/dev.yaml \
+  --profile mysql up -d
+
+# 🔵 集成测试临时栈（中等安全，cap_drop + read_only + resources）
+docker compose --env-file infra/config/.env \
+  -f infra/compose/base.yaml -f infra/override/test.yaml \
+  --profile redis up -d
+
+# 🔵 + Redis 主从集群
+docker compose --env-file infra/config/.env \
+  -f infra/compose/base.yaml -f infra/compose/redis-cluster.yaml -f infra/override/test.yaml \
+  --profile redis up -d
+
+# 🔴 ZK 3 节点集群 + staging 安全基线
+docker compose --env-file infra/config/.env.staging \
+  -f infra/compose/base.yaml -f infra/compose/zk-cluster.yaml -f infra/override/staging.yaml \
+  --profile zookeeper up -d
+
+# 🛑 销毁临时栈（零残留）
+docker compose down -v
+```
 
 ## Dockerfile 应用
 
@@ -123,14 +180,25 @@ mvn clean test -Ptest
 ```
 
 ### 4. 启动基础设施
-```bash
-# 启动 Redis 主从
-cd Docker-Compose-Redis-Master-Slave
-docker-compose up -d
 
-# 启动 MySQL
-cd ../Docker-Compose-Mysql
-docker-compose up -d
+```bash
+# 🔶 推荐：用 run-integration.sh 一键起临时栈 → 跑测试 → 自动销毁
+./infra/scripts/run-integration.sh --module SpringBoot-Redis-Bloom
+
+# 🟢 手动起本地 MySQL
+docker compose --env-file infra/config/.env \
+  -f infra/compose/base.yaml -f infra/override/dev.yaml \
+  --profile mysql up -d
+
+# 🔵 手动起 Redis 主从集群（集成测试级别安全）
+docker compose --env-file infra/config/.env \
+  -f infra/compose/base.yaml -f infra/compose/redis-cluster.yaml -f infra/override/test.yaml \
+  --profile redis up -d
+
+# 🔴 准生产（需强密码 + ZK JAAS）
+docker compose --env-file infra/config/.env.staging \
+  -f infra/compose/base.yaml -f infra/override/staging.yaml \
+  --profile mysql --profile redis --profile zookeeper up -d
 ```
 
 ### 5. 运行示例
