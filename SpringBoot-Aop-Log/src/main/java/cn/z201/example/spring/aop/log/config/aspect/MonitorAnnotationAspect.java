@@ -25,6 +25,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * @author z201.coding@gmail.com
@@ -36,6 +37,9 @@ import java.util.Objects;
 public class MonitorAnnotationAspect {
 
     private static Logger LOGGER = LoggerFactory.getLogger(MonitorAnnotationAspect.class);
+
+    /** IntegrationTCase 可观测字段 — 验证 @Around 是否被实际触发，防止切面静默不生效 */
+    public static final AtomicInteger INTERCEPT_COUNT = new AtomicInteger(0);
 
     private static final String EXECUTION_FIX = "execution (* cn.z201.example.spring.aop.log..*.*(..)) "
             + "&& @annotation(cn.z201.example.spring.aop.log.config.aspect.annotation.MonitorAnnotation)";
@@ -61,6 +65,7 @@ public class MonitorAnnotationAspect {
 
     @Around(EXECUTION_FIX)
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
+        INTERCEPT_COUNT.incrementAndGet(); // 可观测：IntegrationTCase 断言 around() 实际被触发
         Gson gson = new GsonBuilder().disableHtmlEscaping().create();
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();

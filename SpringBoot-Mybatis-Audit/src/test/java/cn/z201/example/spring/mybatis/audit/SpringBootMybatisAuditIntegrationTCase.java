@@ -1,5 +1,6 @@
 package cn.z201.example.spring.mybatis.audit;
 
+import cn.z201.example.spring.mybatis.audit.config.aspect.MonitorAnnotationAspect;
 import cn.z201.example.spring.mybatis.audit.persistence.dao.BizAuditLogDao;
 import cn.z201.example.spring.mybatis.audit.persistence.entity.BizAuditLog;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -49,9 +50,14 @@ public class SpringBootMybatisAuditIntegrationTCase {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    /** 带 @MonitorAnnotation 的 Controller — 直接调用其方法会走 Spring AOP 代理 → 触发切面 */
+    @Autowired
+    AppApplicationController appApplicationController;
+
     @BeforeEach
-    void cleanup() {
+    void reset() {
         jdbcTemplate.execute("DELETE FROM biz_audit_log");
+        MonitorAnnotationAspect.INTERCEPT_COUNT.set(0);
     }
 
     private BizAuditLog makeLog(String eventType, String eventTitle) {
@@ -139,5 +145,24 @@ public class SpringBootMybatisAuditIntegrationTCase {
         assertEquals(5, deleteCount, "DELETE 类型 count 应为 5");
         assertEquals(5, total, "总 count 也应为 5");
         log.info("✅ Audit selectCount 过滤: DELETE=5, total=5");
+    }
+
+    // ── Test 5: @MonitorAnnotation 切面**实际触发**（防静默失效）──
+
+    @Test
+    @Order(5)
+    void monitorAnnotationAspect_shouldInterceptControllerMethod() {
+        // AppApplicationController.index() 带 @MonitorAnnotation
+        // 直接走 Spring 代理调用 → 如果切面正确 weaving，INTERCEPT_COUNT 会 increment
+        Object result = appApplicationController.index();
+
+        assertNotNull(result, "Controller.index() 应返回非 null");
+
+        // 🛡️ 防切面静默失效断言：around() 必须被实际触发
+        // 如果 execution() 或 @annotation() 包路径写错 → 切面不 weaving → count 永远 0 → FAIL
+        assertTrue(MonitorAnnotationAspect.INTERCEPT_COUNT.get() >= 1,
+                "@MonitorAnnotation 切面应拦截至少 1 次（around() 未被触发 → execution/@annotation 包路径可能错误）");
+
+        log.info("✅ 切面实际触发验证: INTERCEPT_COUNT={}", MonitorAnnotationAspect.INTERCEPT_COUNT.get());
     }
 }

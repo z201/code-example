@@ -10,6 +10,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * @author z201.coding@gmail.com
@@ -18,6 +19,9 @@ import java.lang.reflect.Method;
 @Aspect
 @Slf4j
 public class LogsAspect {
+
+    /** IntegrationTCase 可观测字段 — 验证 @Before 是否被实际触发 */
+    public static final AtomicInteger INTERCEPT_COUNT = new AtomicInteger(0);
 
     @Pointcut("@annotation(cn.z201.example.spring.aop.AnnotationAop)")
     private void cutMethod() {
@@ -33,10 +37,11 @@ public class LogsAspect {
     }
 
     /**
-     * 环绕通知：灵活自由的在目标方法中切入代码
+     * 前置通知：目标方法执行前触发
      */
     @Before("cutMethod()")
     public void before(JoinPoint joinPoint) throws Throwable {
+        INTERCEPT_COUNT.incrementAndGet(); // 可观测：IntegrationTCase 验证切面触发
         // 获取目标方法的名称
         String methodName = joinPoint.getSignature().getName();
         // 获取方法传入参数
@@ -44,7 +49,7 @@ public class LogsAspect {
         if (null != params && params.length != 0) {
             log.info(" method name {} args {}", methodName, params[0]);
         }
-        // 执行源方法
+        // 读取注解
         AnnotationAop annotationAop = getDeclaredAnnotation(joinPoint);
         if (null != annotationAop) {
             log.info(" annotationAop value {} ", annotationAop.value());
