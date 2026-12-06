@@ -1,7 +1,7 @@
 spring:
   sql:
     init:
-      mode: never  # H2 在 test scope，禁用 Spring Boot 自动 SQL 初始化（避免 H2 Driver 加载 MySQL URL）
+      mode: never  # 禁用 Spring Boot 自动 SQL 初始化；表由 run-integration.sh 调用 mysql-init-all.sql 手动建
   datasource:
     url: jdbc:mysql://${mysql.host}:${mysql.port}/mybatis_explain?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8
     username: root
