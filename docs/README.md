@@ -10,7 +10,7 @@
 
 | 场景 | 报告 | 覆盖模块 | 状态 |
 |------|------|----------|------|
-| **分布式锁**（4 种方案横向对比） | [distributed-lock.md](distributed-lock.md) | Distributed-Lock-Mysql / Redis / Zookeeper / Curator | ✅ 2026-12-06 |
+| **分布式锁**（4 种方案横向对比） | [distributed-lock.md](https://github.com/z201/code-example/blob/main/distributed-lock.md) | Distributed-Lock-Mysql / Redis / Zookeeper / Curator | ✅ 2026-12-06 |
 | MyBatis 增强 | 📝 TODO | Mybatis-Audit / Batch / Explain / Snowflake / Dynamic-Data-Source | — |
 | Redis 组件 | 📝 TODO | Redis-Bloom / Cache-Breakdown / Delayed-Queue / Geo / Scan / Redisson | — |
 | 无中间件 SpringBoot 特性 | 📝 TODO | Aop-Log / Blocking-Queue / Email / JMH / Lucene / Mdc-Log / Scheduling-Tasks / WebClient | — |
@@ -20,8 +20,8 @@
 
 ## 模板
 
-- [TEMPLATE.md](TEMPLATE.md) — 调研文档模板（标准块 + 逻辑块）
-- [SPEC.md](SPEC.md) — 文档规范本身（链接规则 + 可复现性 + 理工科通用规范）
+- [TEMPLATE.md](https://github.com/z201/code-example/blob/main/TEMPLATE.md) — 调研文档模板（标准块 + 逻辑块）
+- [SPEC.md](https://github.com/z201/code-example/blob/main/SPEC.md) — 文档规范本身（链接规则 + 可复现性 + 理工科通用规范）
 
 ---
 

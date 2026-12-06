@@ -9,23 +9,25 @@
 
 | 类型 | 示例 | 适用场景 | 模板 |
 |------|------|----------|------|
-| **场景报告** | distributed-lock.md | 一个技术命题下 N 个模块横向对比 | [TEMPLATE.md](TEMPLATE.md) 多模块形态 |
-| **单模块调研** | mybatis-batch.md | 一个模块深挖，无同场景可对比 | [TEMPLATE.md](TEMPLATE.md) 单模块形态 |
+| **场景报告** | distributed-lock.md | 一个技术命题下 N 个模块横向对比 | [TEMPLATE.md](https://github.com/z201/code-example/blob/main/TEMPLATE.md) 多模块形态 |
+| **单模块调研** | mybatis-batch.md | 一个模块深挖，无同场景可对比 | [TEMPLATE.md](https://github.com/z201/code-example/blob/main/TEMPLATE.md) 单模块形态 |
 | **规范文档** | 本文件 | 定义规则、约定、流程 | 自由结构（无模板） |
 
 ---
 
 ## 2. 链接规则（强制执行）
 
+**仓库地址常量**：本仓库 `https://github.com/z201/code-example`，默认指向 `main` 分支。
+
 | 规则 | 正确写法 | 错误写法 |
 |------|----------|----------|
-| 仓库内文件只用相对路径 | `[distributed-lock.md](distributed-lock.md)` | ❌ `file:///Users/.../distributed-lock.md` |
-| 跨目录引用 | `[run-integration.sh](../test-env/scripts/run-integration.sh)` | ❌ 同上 |
-| 同目录锚点 | `[背景与动机](#31-命题定义)` | ❌ 同上 |
-| 跨文件锚点 | `[Baseline §4](../.workspace/BASELINE.md#4-集成测试-sop)` | ❌ 同上 |
+| 仓库内文件一律用 GitHub 绝对地址 | `[distributed-lock.md](https://github.com/z201/code-example/blob/main/docs/distributed-lock.md)` | ❌ `file:///Users/.../distributed-lock.md` / ❌ `(distributed-lock.md)` |
+| 跨目录引用 | `[run-integration.sh](https://github.com/z201/code-example/blob/main/test-env/scripts/run-integration.sh)` | ❌ `(../test-env/scripts/run-integration.sh)` |
+| 同文档锚点 | `[背景与动机](#31-命题定义)` | — 锚点仍用相对 |
+| .workspace/ 下的文件 | **禁止引用**（不进 Git，他人 clone 后不存在） | ❌ `[.workspace/BASELINE.md](https://github.com/z201/code-example/blob/main/...)` |
 | 外部链接（行业文章） | `[Martin Kleppmann](https://martin.kleppmann.com/...)` | 允许，用完整 URL |
 
-**为什么**：本地绝对路径提交到 Git 后，他人 clone 下来链接会全部断开。
+**为什么**：相对路径在 GitHub 网站上能跳，但在 GitHub Pages、导出的 PDF、或其他 Markdown 渲染器里行为不一致。绝对地址最保险——任何人、任何场景下都能正确跳转。本地开发时如果觉得长，可以在编辑器里开 Markdown 预览（VS Code 原生支持）。
 
 ---
 

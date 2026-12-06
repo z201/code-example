@@ -4,8 +4,8 @@
 > 复制时保留章节骨架，**标准块**必须填，**逻辑块**按需要裁剪。
 >
 > 链接规则：**只用仓库相对路径**，不写本地绝对路径。
-> - 同目录：`[distributed-lock.md](distributed-lock.md)`
-> - 跨目录：`[test-env/scripts/run-integration.sh](../test-env/scripts/run-integration.sh)`
+> - 同目录：`[distributed-lock.md](https://github.com/z201/code-example/blob/main/distributed-lock.md)`
+> - 跨目录：`[test-env/scripts/run-integration.sh](https://github.com/z201/code-example/blob/main/test-env/scripts/run-integration.sh)`
 > - 锚点：`#二背景与动机`
 
 ---
@@ -161,7 +161,7 @@ YYY 性价比最好但需警惕 ZZZ 风险。
 
 > 读者拿着这张清单就能从零复现实验结果。
 
-- [ ] **环境要求**：JDK 8+ / Maven 3.8+ / Docker & Docker Compose（版本见根 [pom.xml](../pom.xml)）
+- [ ] **环境要求**：JDK 8+ / Maven 3.8+ / Docker & Docker Compose（版本见根 [pom.xml](https://github.com/z201/code-example/blob/main/pom.xml)）
 - [ ] **中间件启动**：`cd test-env/scripts && ./run-integration.sh --module SpringBoot-Xxx`
 - [ ] **编译验证**：`mvn -pl SpringBoot-Xxx failsafe:integration-test -Pintegration-test`
 - [ ] **预期结果**：IntegrationTCase 全部通过，BUILD SUCCESS
@@ -178,7 +178,7 @@ YYY 性价比最好但需警惕 ZZZ 风险。
 | 原子性保证机制对比 | 各方案的原子性边界在哪里？极端场景下会不会破？ |
 | 锁续期与可靠性 | 主从丢锁、session 过期、TTL 到期等边界 |
 | 公平性与阻塞语义 | FIFO 保证？自旋竞争？惊群效应？ |
-| 踩坑速查 | 跑实验时发现的 bug、workaround、已在 [踩坑速查](../../.workspace/BASELINE.md) 登记 |
+| 踩坑速查 | 跑实验时发现的 bug、workaround、已在本报告 §6.4 登记 |
 
 ---
 
