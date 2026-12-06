@@ -3,30 +3,37 @@ package cn.z201.example.distributed.zookeeper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.zookeeper.KeeperException;
 import org.apache.zookeeper.ZooKeeper;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import javax.annotation.Resource;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Zookeeper 分布式锁集成测试（临时顺序节点 + watcher 公平锁）
+ *
+ * ZK 锁的语义不同于 MySQL/Redis：
+ * - MySQL/Redis：互斥锁 — 同一时刻只有 1 个成功，其他人失败
+ * - ZK 公平锁：所有线程按排队顺序**串行**拿到锁（都会成功，但按顺序一个接一个）
+ *   因为 tryLock 内部用 LockSupport.park() 阻塞等待前序节点删除事件
+ *
+ * 核心断言：10 线程并发 → 全部 10 个都能成功拿到锁 + 全部 close 后 /LOCKS 目录空
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@AutoConfigureMockMvc
-// 指定单元测试方法顺序
-
-    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootDistributedLockZookeeperIntegrationTCase {
 
     @BeforeAll
@@ -44,37 +51,92 @@ public class SpringBootDistributedLockZookeeperIntegrationTCase {
     }
 
     @Resource
-    private ZooKeeper zkClient;
+    ZooKeeper zkClient;
 
-    @Test
-    public void testLock() throws InterruptedException, KeeperException {
-        int count = 10;
-        CountDownLatch countDownLatch = new CountDownLatch(count);
-        ExecutorService executorService = Executors.newFixedThreadPool(count);
-        try {
-            for (int i = 0; i < count; i++) {
-                executorService.execute(() -> {
-                    try {
-                        DistributedLockZookeeperTool distributedLockZookeeperTool = new DistributedLockZookeeperTool(
-                                zkClient);
-                        Thread.sleep(1000);
-                        log.info(" lock {} ", distributedLockZookeeperTool.tryLock());
-                        distributedLockZookeeperTool.close();
-                    }
-                    catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                    countDownLatch.countDown();
-                });
-            }
-            countDownLatch.await();
+    @BeforeEach
+    void ensureLockRoot() throws KeeperException, InterruptedException {
+        // 确保 /LOCKS 根节点存在
+        if (zkClient.exists("/LOCKS", false) == null) {
+            zkClient.create("/LOCKS", new byte[0], ZooDefs.Ids.OPEN_ACL_UNSAFE, CreateMode.PERSISTENT);
         }
-        catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-        executorService.shutdown();
-        DistributedLockZookeeperTool distributedLockZookeeperTool = new DistributedLockZookeeperTool(zkClient);
-        log.info("{}", distributedLockZookeeperTool.list());
     }
 
+    // ── Test 1: 并发 5 线程抢 ZK 公平锁 → 全部成功（串行化） ──
+    // 注：ZK 临时顺序锁是公平排队模型，所有线程**都会成功获取**（只是顺序不同）
+    // 加 sleep(100) 让锁持有时间有感知，放大串行效果
+
+    @Test
+    @Order(1)
+    void lock_concurrent_allThreadsShouldSuccess() throws Exception {
+        int threadCount = 5;
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger failCount = new AtomicInteger(0);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            pool.execute(() -> {
+                DistributedLockZookeeperTool lock = new DistributedLockZookeeperTool(zkClient);
+                try {
+                    boolean got = lock.tryLock();
+                    if (got) {
+                        successCount.incrementAndGet();
+                    } else {
+                        failCount.incrementAndGet();
+                    }
+                    // 模拟业务处理 + 释放锁
+                    Thread.sleep(100);
+                    lock.close();
+                } catch (Exception e) {
+                    log.error("ZK lock error", e);
+                    failCount.incrementAndGet();
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+        latch.await(30, TimeUnit.SECONDS);  // ZK watcher park 等待可能需要长一点
+        pool.shutdown();
+
+        // ZK 公平锁：所有线程最终都能拿到
+        assertEquals(threadCount, successCount.get(),
+            "ZK 公平锁 " + threadCount + " 线程应全部成功 — 实际 success=" + successCount.get() + ", fail=" + failCount.get());
+        assertEquals(0, failCount.get(), "不应有失败");
+        log.info("✅ ZK 公平锁并发: success={}, fail={}", successCount.get(), failCount.get());
+    }
+
+    // ── Test 2: 锁释放后 /LOCKS 目录应为空（临时节点自动清理） ──
+
+    @Test
+    @Order(2)
+    void afterClose_lockNodesShouldBeGone() throws Exception {
+        int threadCount = 3;
+        CountDownLatch latch = new CountDownLatch(threadCount);
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            pool.execute(() -> {
+                DistributedLockZookeeperTool lock = new DistributedLockZookeeperTool(zkClient);
+                try {
+                    lock.tryLock();
+                    Thread.sleep(50);
+                    lock.close();
+                } catch (Exception e) {
+                    log.error("ZK lock error", e);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+        latch.await(15, TimeUnit.SECONDS);
+        pool.shutdown();
+
+        // 等 session 清理临时节点（close 后节点应立即消失）
+        Thread.sleep(200);
+
+        List<String> remaining = zkClient.getChildren("/LOCKS", false);
+        assertTrue(remaining.isEmpty(),
+            "所有锁 close 后 /LOCKS 应为空 — 剩余: " + remaining);
+        log.info("✅ ZK 锁清理: /LOCKS 节点已清空");
+    }
 }
