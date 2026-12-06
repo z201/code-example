@@ -37,8 +37,8 @@ public class MonitorAnnotationAspect {
 
     private static Logger LOGGER = LoggerFactory.getLogger(MonitorAnnotationAspect.class);
 
-    private static final String EXECUTION_FIX = "execution (* cn.z201.spring..*..*.*(..)) "
-            + "&& @annotation(cn.z201.spring.config.aspect.annotation.MonitorAnnotation)";
+    private static final String EXECUTION_FIX = "execution (* cn.z201.example.spring.aop.log..*.*(..)) "
+            + "&& @annotation(cn.z201.example.spring.aop.log.config.aspect.annotation.MonitorAnnotation)";
 
     private static final String LOCALHOST = "0:0:0:0:0:0:0:1";
 
