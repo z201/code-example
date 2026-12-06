@@ -6,6 +6,14 @@
 #
 # mvn_override 会覆盖 run-integration.sh 默认生成的 -D 参数
 # 格式：YAML key:value → shell -Dkey=value
+#
+# ⚠️ 变量占位符：${VAR_NAME}
+#   shell 读完 YAML 后会用 env 值替换这些占位符
+#   支持的变量（与 infra/config/.env 对齐）：
+#     ${ZK_NODES} / ${ZK_CURATOR_CONNECT_STRING}
+#     ${REDIS_HOST} / ${REDIS_PORT} / ${REDIS_SENTINEL_NODES}
+#     ${MYSQL_HOST} / ${MYSQL_PORT}
+#     ${PG_HOST} / ${PG_PORT}
 
 modules:
 
@@ -13,24 +21,24 @@ modules:
   SpringBoot-Distributed-Lock-Zookeeper-Curator:
     override: zk-cluster
     mvn_override:
-      zookeeper.address: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
+      zookeeper.address: "${ZK_NODES}"
       # ⚠️ key 必须和 CuratorConfiguration @Value("${zookeeper.curator.connectString}") 精确匹配
-      zookeeper.curator.connectString: "127.0.0.1:2182,127.0.0.1:2183,127.0.0.1:2184"
+      zookeeper.curator.connectString: "${ZK_CURATOR_CONNECT_STRING}"
 
   # ── Redis Sentinel（Redisson 哨兵模式）──
   SpringBoot-Redisson:
     override: redis-sentinel
     mvn_override:
-      spring.redis.host: "127.0.0.1"
-      spring.redis.port: "6380"
+      spring.redis.host: "${REDIS_HOST}"
+      spring.redis.port: "${REDIS_PORT}"
       spring.redis.sentinel.master: "mymaster"
-      spring.redis.sentinel.nodes: "127.0.0.1:26380,127.0.0.1:26381,127.0.0.1:26382"
+      spring.redis.sentinel.nodes: "${REDIS_SENTINEL_NODES}"
 
   # ── Redis 主从（分布式锁主从切换）──
   SpringBoot-Distributed-Lock-Redis:
     override: redis-cluster
     mvn_override:
-      spring.redis.host: "127.0.0.1"
-      spring.redis.port: "6380"
-      redis.host: "127.0.0.1"
-      redis.port: "6380"
+      spring.redis.host: "${REDIS_HOST}"
+      spring.redis.port: "${REDIS_PORT}"
+      redis.host: "${REDIS_HOST}"
+      redis.port: "${REDIS_PORT}"
