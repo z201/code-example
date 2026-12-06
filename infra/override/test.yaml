@@ -70,6 +70,39 @@ services:
     # 字符集/排序通过 base.yaml command 传参 + .env 变量控制
     # 确保测试环境确定性，避免 dev conf 文件的手动调参污染测试结果
 
+  # ── PostgreSQL 安全规格（对齐 MySQL，零 conf 挂载） ──
+  postgres:
+    volumes:
+      - postgres-base-data:/var/lib/postgresql/data
+
+    deploy:
+      resources:
+        limits:
+          cpus: '${PG_CPU_LIMIT:-1}'
+          memory: '${PG_MEM_LIMIT:-1G}'
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # pg_isready 健康检查需要 NET_RAW
+    cap_add:
+      - NET_RAW
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+
+    healthcheck:
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+    # ── ❌ 不 bind mount postgresql.conf ──
+    # 测试场景用镜像默认配置，参数通过 .env POSTGRES_* 变量控制
+    # 确保测试确定性，避免自定义 conf 污染 PG 行为
+
   redis:
     volumes:
       - redis-base-data:/data

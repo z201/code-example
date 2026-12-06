@@ -39,6 +39,27 @@ services:
       retries: 30
       start_period: 20s
 
+  # ── PostgreSQL 16 (对齐 MySQL 全变量化，profile: postgres / all) ──
+  postgres:
+    image: ${PG_IMAGE}
+    profiles: [postgres, all]
+    ports:
+      - "${PG_PORT}:5432"
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DATABASE}
+      # 默认用户名=postgres，固定（不需要变量化，不暴露密码外的敏感配置）
+    volumes:
+      - postgres-base-data:/var/lib/postgresql/data
+    # healthcheck：pg_isready 是 PG 官方自带探针，比 psql 更轻量
+    # 返回 0 表示 server 已接受连接（不做查询确认，避免初始化阶段误杀）
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+
   redis:
     image: ${REDIS_IMAGE}
     profiles: [redis, all]
@@ -79,5 +100,6 @@ services:
 
 volumes:
   mysql-base-data:
+  postgres-base-data:
   redis-base-data:
   zk-base-data:
