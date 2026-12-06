@@ -25,6 +25,7 @@ set -euo pipefail
 PROJECT_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 COMPOSE_DIR="${PROJECT_ROOT}/infra/compose"
 CONFIG_DIR="${PROJECT_ROOT}/infra/config"
+INIT_DIR="${PROJECT_ROOT}/infra/middleware/mysql/init"
 BASE_FILE="infra/compose/base.yaml"
 PROFILES_FILE="infra/config/module-profiles.yaml"
 CLUSTER_FILE="infra/config/cluster-scenarios.yaml"
@@ -205,23 +206,33 @@ if ! ${READY}; then
   exit 1
 fi
 
-# Step 2.5/5: MySQL init SQL（从 env 读 MYSQL_ROOT_PASSWORD）
+# Step 2.5/5: MySQL init SQL（按模块最小化 — 只建当前模块需要的库表）
+# - 指定 --module 时：只执行对应 ${MYSQL_DB}.sql
+# - 无 --module 或 --all：执行 INIT_DIR 下全部 SQL（兜底）
 if echo "${PROFILES[@]}" | grep -qE '(mysql|all)'; then
   echo ""
   echo "▶ Step 2.5/5: MySQL init SQL — 建库建表"
-  INIT_SQL="${CONFIG_DIR}/mysql-init-all.sql"
-  if [ -f "${INIT_SQL}" ]; then
-    MYSQL_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i mysql | head -1)
-    if [ -n "${MYSQL_CNT}" ]; then
+  MYSQL_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i mysql | head -1)
+  if [ -n "${MYSQL_CNT}" ]; then
+    # 决定执行哪些 SQL
+    if [ -n "${MYSQL_DB:-}" ] && [ -f "${INIT_DIR}/${MYSQL_DB}.sql" ]; then
+      SQL_LIST=("${INIT_DIR}/${MYSQL_DB}.sql")
+      echo "   📌 按需模式（MYSQL_DB=${MYSQL_DB}）"
+    else
+      SQL_LIST=($(ls "${INIT_DIR}"/*.sql 2>/dev/null | sort))
+      echo "   📌 全量模式（执行 INIT_DIR 下全部 ${#SQL_LIST[@]} 个 SQL）"
+    fi
+
+    for sql in "${SQL_LIST[@]}"; do
+      db=$(basename "${sql}" .sql)
       docker exec -i "${MYSQL_CNT#/}" mysql \
         -uroot -p"${MYSQL_ROOT_PASSWORD}" \
-        < "${INIT_SQL}" 2>&1 || true
-      echo "   ✅ MySQL init done（建库建表）"
-    else
-      echo "   ⚠️  没找到 MySQL 容器，跳过 init"
-    fi
+        < "${sql}" 2>&1 || true
+      echo "   ✅ ${db}"
+    done
+    echo "   ✅ MySQL init done（${#SQL_LIST[@]} 个 SQL 已执行）"
   else
-    echo "   ⚠️  init SQL 文件不存在: ${INIT_SQL}"
+    echo "   ⚠️  没找到 MySQL 容器，跳过 init"
   fi
 fi
 

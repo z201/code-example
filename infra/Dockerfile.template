@@ -1,0 +1,90 @@
+# ============================================================
+# Dockerfile Template — 应用模块镜像构建模板
+# ============================================================
+# 📌 项目定位：本项目是技术示例集合，无生产部署、无 CI/CD、无 Registry。
+#    当前测试链路全部走 mvn package + java -jar，不 build 镜像。
+#    本模板仅为方法论参考和未来预埋 —— 当需要 docker build 时复制改名即可。
+#
+# 适用条件（必须同时满足）:
+#   ✅ 模块有 IntegrationTCase（L3 门禁级测试）
+#   ✅ pom.xml 有中间件依赖（MySQL/Redis/Zookeeper 等）
+#
+# 使用方式:
+#   1. 复制本模板到模块根目录，命名为 Dockerfile
+#   2. 替换 MODULE_ARTIFACT 为实际 artifactId（如 springboot-mybatis-batch）
+#   3. 替换 APP_PORT 为 application.yml 中的 server.port
+#   4. 在模块根目录执行：docker build -f Dockerfile .
+#
+# 配套 .dockerignore（放在模块根目录，减小构建上下文）:
+#   src/  .git/  .gitignore  .idea/  target/!(*.jar)  *.md
+#
+# 注意事项:
+#   - COPY 的 jar 名必须与 pom.xml artifactId 和项目版本一致
+#   - 本模板假设 jar 已由 mvn package 预构建（二阶段简化版）
+#   - 若需多阶段构建（Maven build → JRE run），另行参考阿里云 ACR 最佳实践
+#   - HEALTHCHECK 端点 = http://localhost:{port}/actuator/health
+#     若 yml 配了 context-path: /lock/，则改为 /lock/actuator/health
+#   - SPRING_PROFILE 通过 docker run -e SPRING_PROFILE=xxx 传入
+#     test profile 故意不写中间件地址（由 run-integration.sh -D 覆盖）
+#     dev profile 用 SwitchHosts 域名（本地开发）
+#     compose 场景建议新建 compose profile 内联中间件容器名
+#
+# 模板来源: infra/Dockerfile.template
+# ============================================================
+
+# 🟢 用 JRE 而非 JDK（运行 jar 不需要 javac 等编译工具）
+# openjdk:8-jre-slim ~150MB vs openjdk:8-jdk-slim ~280MB
+FROM openjdk:8-jre-slim
+
+LABEL maintainer="z201.coding@gmail.com"
+LABEL org.opencontainers.image.authors="z201"
+
+# 🟢 时区：TZ 环境变量 + JVM 参数双保险（JDK 8 有时不读 /etc/localtime）
+ENV TZ="Asia/Shanghai"
+ENV LANG="C.UTF-8"
+
+# 🟢 JVM 参数
+#   - -XX:+UseContainerSupport       让 JVM 感知 cgroup 内存/CPU 限制（JDK 8u191+ 原生支持）
+#   - -XX:MaxRAMPercentage=75.0      容器内存的 75% 给堆，留 25% 给元空间+线程
+#   - -Duser.timezone=Asia/Shanghai  JVM 进程时区独立于 OS，显式声明避免偏差
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai -Djava.security.egd=file:/dev/./urandom"
+
+# Spring profile — 通过 docker run -e SPRING_PROFILE=dev 覆盖
+ENV SPRING_PROFILE="dev"
+
+WORKDIR /app
+
+# 🟢 安装 curl（HEALTHCHECK 依赖）+ 设置时区
+# apt-get update + install + rm 在同一层：减少镜像层数 + 不残留索引文件
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
+    && echo ${TZ} > /etc/timezone
+
+# === 以下 2 行为需替换项 ===
+# 1. MODULE_ARTIFACT: pom.xml 中的 artifactId（小写 kebab-case）
+# 2. APP_VERSION: 项目版本号（当前基线 1.1.0）
+# 3. APP_PORT: application.yml 中的 server.port
+COPY target/${MODULE_ARTIFACT}-${APP_VERSION}.jar docker-app.jar
+EXPOSE ${APP_PORT}
+
+# 健康检查（actuator/health 是 Spring Boot Actuator 默认端点）
+# 若 yml 配置了 management.server.port，需同时改端口
+# 若 yml 配置了 context-path: /xxx，需在 /actuator/health 前加 /xxx
+# curl -fsS: silent + fail silently + show error（失败时静默但展示错误码）
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD curl -fsS http://localhost:${APP_PORT}/actuator/health || exit 1
+
+# 🟢 以非 root 用户运行（安全基线）
+# -r: 系统用户（无 home，默认 shell nologin）
+RUN useradd -r -d /app -s /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+# 启动入口
+# 🟢 exec java: 让 java 进程直接成为 PID 1，docker stop SIGTERM 能直达 JVM
+#    不加 exec 时 sh 是 PID 1，SIGTERM 不转发给子进程 java → 10s 超时 SIGKILL 强杀
+# jar 固定为 docker-app.jar（COPY 已重命名，避免拼错 artifactId/version）
+# SPRING_PROFILE 从环境变量读，不在 Dockerfile 硬编码
+ENTRYPOINT ["sh","-c","exec java ${JAVA_OPTS} -Dspring.profiles.active=${SPRING_PROFILE} -jar docker-app.jar"]
