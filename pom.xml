@@ -91,6 +91,8 @@
         <!-- 使用 Maven profile integration-test 覆盖默认值 -->
         <skip.unit.test>false</skip.unit.test>
         <skip.integration.test>true</skip.integration.test>
+        <!-- failsafe 找不到测试文件时是否 FAILURE：默认 true（加固），可 -DfailIfNoTests=false 覆盖（run-integration.sh） -->
+        <failIfNoTests>true</failIfNoTests>
     </properties>
 
 
@@ -282,7 +284,7 @@
                         <include>**/*IntegrationTCase.java</include>
                         <include>**/*ITest.java</include>
                     </includes>
-                    <failIfNoTests>true</failIfNoTests>
+                    <failIfNoTests>${failIfNoTests}</failIfNoTests>
                     <argLine>
                         -Xms512m -Xmx512m -Dfile.encoding=UTF-8 ${argLine}
                     </argLine>
