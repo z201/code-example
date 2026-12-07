@@ -1,5 +1,6 @@
 package cn.z201.example.junit;
 
+import cn.z201.example.test.support.BaseContainerTCase;
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
 
@@ -10,6 +11,6 @@ import org.junit.platform.suite.api.Suite;
  */
 @Suite
 @SelectClasses({ AssertUnitTest.class, ExampleUnitTest.class, CalculateUnitTest.class, })
-public class SuiteContainerTCase {
+public class SuiteContainerTCase extends BaseContainerTCase {
 
 }

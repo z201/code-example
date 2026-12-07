@@ -10,7 +10,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -19,6 +18,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,10 +33,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 前置条件：MySQL 中间件可达（门禁 skip 机制）
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class AppApplicationMiddlewareTCase {
+public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
 
     /** 门禁：MySQL 可达性检测 */
     @BeforeAll

@@ -13,19 +13,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.reactive.server.EntityExchangeResult;
 import org.springframework.test.web.reactive.server.WebTestClient;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebFlux
 @ActiveProfiles("dev")
-public class AppControllerMiddlewareTCase {
+public class AppControllerMiddlewareTCase extends BaseMiddlewareTCase {
 
     @Autowired
     private WebTestClient webTestClient;

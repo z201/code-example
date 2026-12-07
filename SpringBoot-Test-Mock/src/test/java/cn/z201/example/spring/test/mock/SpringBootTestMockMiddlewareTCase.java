@@ -9,13 +9,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@Slf4j
-@ExtendWith(SpringExtension.class)
+import cn.z201.example.test.support.BaseMiddlewareTCase;
+
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
-public class SpringBootTestMockMiddlewareTCase {
+public class SpringBootTestMockMiddlewareTCase extends BaseMiddlewareTCase {
 
     @Autowired
     private ApplicationContext applicationContext;

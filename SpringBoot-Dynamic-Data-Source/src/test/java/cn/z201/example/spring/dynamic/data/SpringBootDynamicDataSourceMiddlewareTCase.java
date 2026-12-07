@@ -9,10 +9,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,10 +24,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 改为测 run-integration.sh mysql-init-all.sql 已建好的 docker_dynamic_data 库上的 tenant_info 表 CRUD。
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDynamicDataSourceMiddlewareTCase {
+public class SpringBootDynamicDataSourceMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

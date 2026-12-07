@@ -9,15 +9,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import cn.z201.example.test.support.BaseContainerTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
-public class SpringBootLuceneContainerTCase {
+public class SpringBootLuceneContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private ApplicationContext applicationContext;

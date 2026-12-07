@@ -7,8 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.boot.autoconfigure.mail.MailProperties;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.thymeleaf.spring5.SpringTemplateEngine;
+
+import cn.z201.example.test.support.BaseContainerTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,9 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *   - JavaMailSender Bean 由 Spring Boot mail starter 自动创建，即使没配 host 也存在
  */
 @DisplayName("Email 容器级集成测试（L2）")
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-public class SpringBootEmailContainerTCase {
+public class SpringBootEmailContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private MailServiceI mailService;

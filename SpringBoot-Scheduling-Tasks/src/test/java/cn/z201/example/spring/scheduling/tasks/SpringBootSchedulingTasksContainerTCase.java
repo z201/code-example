@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import cn.z201.example.test.support.BaseContainerTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 运行：mvn -pl SpringBoot-Scheduling-Tasks failsafe:integration-test -Dspring.profiles.active=test
  */
 @SpringBootTest
-class SpringBootSchedulingTasksContainerTCase {
+class SpringBootSchedulingTasksContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private ScheduleTasks scheduleTasks;

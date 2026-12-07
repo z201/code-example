@@ -9,17 +9,17 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import cn.z201.example.test.support.BaseContainerTCase;
 
 import java.util.concurrent.CountDownLatch;
 
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 // 指定单元测试方法顺序
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootMdcLogContainerTCase {
+public class SpringBootMdcLogContainerTCase extends BaseContainerTCase {
 
     @Test
     public void testMdcTask() {

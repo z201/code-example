@@ -7,7 +7,6 @@ import org.apache.curator.framework.recipes.locks.InterProcessSemaphoreMutex;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import javax.annotation.Resource;
 import java.net.InetSocketAddress;
@@ -19,6 +18,8 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,10 +36,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Curator 连接串通过 Maven -D zookeeper.curator.connectString 覆盖 application-test.yml
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDistributedLockZookeeperCuratorMiddlewareTCase {
+public class SpringBootDistributedLockZookeeperCuratorMiddlewareTCase extends BaseMiddlewareTCase {
 
     /** 锁竞争线程数（Curator 公平排队，10 线程最终都能拿到锁） */
     private static final int THREAD_COUNT = 10;

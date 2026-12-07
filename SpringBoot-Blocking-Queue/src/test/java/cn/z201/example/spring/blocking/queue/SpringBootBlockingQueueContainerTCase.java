@@ -6,6 +6,8 @@ import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWeb
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import cn.z201.example.test.support.BaseContainerTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   3. AppCommandLineRunner 队列 preload 能正确填充（Bean 可被 @Lazy 延迟装配）
  */
 @SpringBootTest
-class SpringBootBlockingQueueContainerTCase {
+class SpringBootBlockingQueueContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private ArrayBlockingQueueManager arrayBlockingQueueManager;

@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
+import cn.z201.example.test.support.BaseContainerTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -27,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   ContainerTCase: 真正启动 ApplicationContext → 验证 Bean 创建 + 属性注入 + 生命周期
  */
 @SpringBootTest(classes = {IocContainer.class, IocImportContainer.class, ServiceLoaderFactoryBeanConfig.class})
-class SpringProgrammingModelContainerTCase {
+class SpringProgrammingModelContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private SuperInjectionBean superInjectionBean;

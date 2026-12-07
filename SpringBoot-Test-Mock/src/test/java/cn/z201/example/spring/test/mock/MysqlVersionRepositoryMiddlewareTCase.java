@@ -10,13 +10,12 @@ import org.mockito.Mockito;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@Slf4j
-@ExtendWith(SpringExtension.class)
+import cn.z201.example.test.support.BaseMiddlewareTCase;
+
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("dev")
-public class MysqlVersionRepositoryMiddlewareTCase {
+public class MysqlVersionRepositoryMiddlewareTCase extends BaseMiddlewareTCase {
 
     @MockBean
     private MysqlVersionRepository mysqlVersionRepository;

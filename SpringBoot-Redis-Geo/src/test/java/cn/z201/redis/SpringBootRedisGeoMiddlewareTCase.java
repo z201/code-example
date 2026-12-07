@@ -12,11 +12,12 @@ import org.springframework.data.geo.GeoResults;
 import org.springframework.data.geo.Point;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.*;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,10 +27,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 覆盖：GEOADD → GEOPOS → GEODIST → GEORADIUS 完整链路 + 距离单位换算 + zCard 验证
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootRedisGeoMiddlewareTCase {
+public class SpringBootRedisGeoMiddlewareTCase extends BaseMiddlewareTCase {
 
     private static final String GEO_KEY = "geo:tc:hangzhou";
 

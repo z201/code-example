@@ -8,7 +8,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -20,6 +19,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import cn.z201.example.test.support.BaseMiddlewareTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -29,10 +30,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 验证 lock/unlock Lua 脚本原子性
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDistributedLockRedisMiddlewareTCase {
+public class SpringBootDistributedLockRedisMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

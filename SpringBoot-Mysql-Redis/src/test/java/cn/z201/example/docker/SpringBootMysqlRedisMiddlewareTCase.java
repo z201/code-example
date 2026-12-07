@@ -10,12 +10,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.List;
 import java.util.Properties;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,9 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * 纯 mvn 跑（本地无中间件）：会被 gate() 自动 skip（Assumptions.assumeFalse）
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-public class SpringBootMysqlRedisMiddlewareTCase {
+public class SpringBootMysqlRedisMiddlewareTCase extends BaseMiddlewareTCase {
 
     /**
      * 门禁：DB + Redis 双端口可达性检测

@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import cn.z201.example.test.support.BaseContainerTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   3. DelayQueue + ScheduledExecutorService 初始化不为 null
  */
 @SpringBootTest
-class SpringBootDelayedMessageQueueContainerTCase {
+class SpringBootDelayedMessageQueueContainerTCase extends BaseContainerTCase {
 
     @Autowired
     private DelayOrderImpl delayOrder;

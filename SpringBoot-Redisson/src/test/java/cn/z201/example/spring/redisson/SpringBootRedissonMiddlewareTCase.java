@@ -7,7 +7,6 @@ import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -18,6 +17,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import cn.z201.example.test.support.BaseMiddlewareTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -26,10 +27,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 核心断言：10 线程竞争同一 RLock → success=1, fail=9（公平锁语义）
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootRedissonMiddlewareTCase {
+public class SpringBootRedissonMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

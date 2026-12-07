@@ -8,7 +8,6 @@ import org.apache.zookeeper.ZooKeeper;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import javax.annotation.Resource;
 import java.net.InetSocketAddress;
@@ -20,6 +19,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,10 +35,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 核心断言：10 线程并发 → 全部 10 个都能成功拿到锁 + 全部 close 后 /LOCKS 目录空
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDistributedLockZookeeperMiddlewareTCase {
+public class SpringBootDistributedLockZookeeperMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

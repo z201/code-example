@@ -9,7 +9,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -22,16 +21,17 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import cn.z201.example.test.support.BaseMiddlewareTCase;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Snowflake 集成测试 — 验证雪花 ID 生成 + 并发 insert 不重复 + selectCount 回读
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class AppApplicationMiddlewareTCase {
+public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

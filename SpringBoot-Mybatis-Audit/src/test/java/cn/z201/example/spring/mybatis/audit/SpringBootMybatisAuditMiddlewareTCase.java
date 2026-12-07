@@ -1,16 +1,16 @@
 package cn.z201.example.spring.mybatis.audit;
 
 import cn.z201.example.spring.mybatis.audit.config.aspect.MonitorAnnotationAspect;
+import cn.z201.example.spring.mybatis.audit.factory.AuditLogDataFactory;
 import cn.z201.example.spring.mybatis.audit.persistence.dao.BizAuditLogDao;
 import cn.z201.example.spring.mybatis.audit.persistence.entity.BizAuditLog;
+import cn.z201.example.test.support.BaseMiddlewareTCase;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -20,15 +20,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Audit 审计日志集成测试
+ * Audit 审计日志集成测试（L3 MiddlewareTCase）
  *
  * 覆盖：insert 单条 + batchInsert XML foreach + selectCount 回读 + event_type 过滤查询
  */
 @Slf4j
-@ExtendWith(SpringExtension.class)
+@Transactional
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootMybatisAuditMiddlewareTCase {
+public class SpringBootMybatisAuditMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
@@ -48,7 +48,7 @@ public class SpringBootMybatisAuditMiddlewareTCase {
     BizAuditLogDao auditLogDao;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    AuditLogDataFactory auditLogFactory;
 
     /** 带 @MonitorAnnotation 的 Controller — 直接调用其方法会走 Spring AOP 代理 → 触发切面 */
     @Autowired
@@ -56,7 +56,7 @@ public class SpringBootMybatisAuditMiddlewareTCase {
 
     @BeforeEach
     void reset() {
-        jdbcTemplate.execute("DELETE FROM biz_audit_log");
+        auditLogFactory.clear();
         MonitorAnnotationAspect.INTERCEPT_COUNT.set(0);
     }
 
