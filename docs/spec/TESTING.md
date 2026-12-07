@@ -139,14 +139,14 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 
 ```mermaid
 flowchart TD
-    A[新增或修改类/方法] --> B{纯逻辑？<br>（计算、转换、算法）}
-    B -->|是| L1[L1 单元测试<br>Mock 依赖<br>覆盖正常/边界/异常]
-    B -->|否| C{有外部依赖？<br>MySQL/Redis/ZK/HTTP}
-    C -->|是| L3[L3 IntegrationTCase<br>真连中间件<br>禁用 @MockBean @Component/@Aspect]
-    C -->|否| D{有 Spring 容器？<br>@Component/@Aspect/@Configuration}
-    D -->|是| L2[L2 IntegrationTCase<br>@SpringBootTest<br>切面触发断言]
+    A[新增或修改类/方法] --> B{纯逻辑？}
+    B -->|是| L1[L1 单元测试 Mock 依赖 覆盖正常/边界/异常]
+    B -->|否| C{有外部依赖？MySQL/Redis/ZK/HTTP}
+    C -->|是| L3[L3 IntegrationTCase 真连中间件 禁用 MockBean]
+    C -->|否| D{有 Spring 容器？Component/Aspect/Configuration}
+    D -->|是| L2[L2 IntegrationTCase SpringBootTest 切面触发断言]
     D -->|否| E{Controller 端点？}
-    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径<br>可以 Mock Feign/MailSender<br>但不能 Mock @Component/@Aspect]
+    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径 可以 Mock Feign/MailSender 但不能 Mock Component/Aspect]
     E -->|否| L1_2[L1 UnitTest 即可]
 ```
 
@@ -166,10 +166,10 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A[application.yml<br>通用参数<br>连接池/超时/序列化] -->|"不写 host/port"| B[application-dev.yml<br>dev-local<br>SwitchHosts 域名]
-    A -->|"不写 host/port"| C[application-test.yml<br>空的<br>不写地址]
-    C -->|"优先级最高"| D[run-integration.sh<br>动态生成 -D 参数<br>db.host/db.port/redis.host]
-    D --> E[远程临时栈<br>MySQL 3307/Redis 6380]
+    A[application.yml 通用参数 连接池/超时/序列化] -->|"不写 host/port"| B[application-dev.yml dev-local SwitchHosts 域名]
+    A -->|"不写 host/port"| C[application-test.yml 空的 不写地址]
+    C -->|"优先级最高"| D[run-integration.sh 动态生成 -D 参数 db.host/db.port/redis.host]
+    D --> E[远程临时栈 MySQL 3307/Redis 6380]
     D --> F[本地 CI / Testcontainers]
     D --> G[准生产 192.168.31.161]
 ```
@@ -195,21 +195,21 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Layer1["Layer 1 静态审计（CI 自动跑，零成本）"]
-        A[AspectJPointcutAuditTest] -->|正则提取 execution/@annotation 包路径| B{目标包存在？}
-        B -->|否| FAIL[CI FAILURE<br>定位哪个切面错了]
+    subgraph Layer1["Layer 1 静态审计 CI 自动跑 零成本"]
+        A[AspectJPointcutAuditTest 正则提取包路径] --> B{目标包存在？}
+        B -->|否| FAIL[CI FAILURE 定位切面]
         B -->|是| PASS[通过]
     end
 
-    subgraph Layer2["Layer 2 可观测计数器（运行时）"]
-        C["每个 @Aspect 加<br>public static final AtomicInteger INTERCEPT_COUNT"] --> D["around()/before() 入口 increment"]
+    subgraph Layer2["Layer 2 可观测计数器 运行时"]
+        C["每个 Aspect 加 AtomicInteger INTERCEPT_COUNT"] --> D["around()/before() increment"]
     end
 
     subgraph Layer3["Layer 3 IntegrationTCase 断言"]
-        E["@BeforeEach reset"] --> F[调用 Controller Bean / MockMvc]
-        F --> G{"assertTrue<br>INTERCEPT_COUNT.get() >= 1"}
+        E[BeforeEach reset] --> F[调用 Controller Bean / MockMvc]
+        F --> G{"assertTrue COUNT >= 1"}
         G -->|切面被 weaving| PASS2[测试通过]
-        G -->|切面没生效| FAIL2[测试失败<br>暴露静默失效]
+        G -->|切面没生效| FAIL2[测试失败 暴露静默失效]
     end
 
     Layer1 -.->|静态兜底| Layer2
@@ -264,12 +264,12 @@ flowchart TB
 ```mermaid
 flowchart LR
     subgraph "run-integration.sh --module X"
-        A[COMPOSE_PROJECT_NAME<br>example-test-*] --> B[按需启动中间件<br>MySQL/Redis/ZK]
-        B --> C[零物理机 publish<br>仅内部网络通信]
-        C --> D[named volume<br>测试结束 compose down -v]
+        A[COMPOSE_PROJECT_NAME example-test-*] --> B[按需启动中间件 MySQL/Redis/ZK]
+        B --> C[零物理机 publish 仅内部网络通信]
+        C --> D[named volume 测试结束 compose down -v]
     end
-    
-    D --> E[✅ 物理机零数据残留]
+
+    D --> E[物理机零数据残留]
 ```
 
 | 项目 | 要求 |
@@ -289,28 +289,28 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph 提交门禁
-        A1[git commit 前] --> A2{L1 UnitTest 全过？<br>L4 静态审计通过？}
-        A2 -->|否| BLOCK1[🚫 阻断 commit<br>开发就地修复]
+        A1[git commit 前] --> A2{L1 UnitTest 全过 L4 静态审计通过}
+        A2 -->|否| BLOCK1[阻断 commit 开发就地修复]
         A2 -->|是| A3[commit 继续]
     end
 
     subgraph 合并门禁
-        B1[PR 合入主分支] --> B2{L2/L3 IntegrationTCase 全过？<br>覆盖率报告生成？}
-        B2 -->|否| BLOCK2[🚫 阻断合并<br>通知调用方]
+        B1[PR 合入主分支] --> B2{L2/L3 IntegrationTCase 全过 覆盖率报告生成}
+        B2 -->|否| BLOCK2[阻断合并 通知调用方]
         B2 -->|是| B3[PR 合并]
     end
 
     subgraph 发布门禁
-        C1[准生产部署前] --> C2{全模块远程通过？<br>安全扫描无高风险？}
-        C2 -->|否| BLOCK3[🚫 阻断发布<br>回到候选版本]
+        C1[准生产部署前] --> C2{全模块远程通过 安全扫描无高风险}
+        C2 -->|否| BLOCK3[阻断发布 回到候选版本]
         C2 -->|是| C3[部署 + 灰度观测]
     end
 
     A3 --> B1 --> C1
 
-    subgraph 跳过路径（严格禁止）
-        X[🚫 -DskipITs=true commit] --> Y[🚫 注释掉测试断言] --> Z[🚫 @Disabled 不关联 issue]
-        Z --> Q[🚨 门禁形同虚设<br>训练团队跳过]
+    subgraph 跳过路径 严格禁止
+        X["-DskipITs=true commit"] --> Y[注释掉测试断言] --> Z["Disabled 不关联 issue"]
+        Z --> Q[门禁形同虚设 训练团队跳过]
     end
 ```
 
@@ -329,14 +329,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[发现 flaky<br>同一代码 + 多次运行<br>结果不一致] --> B[记录 issue<br>标签 flaky<br>附重跑 3 次结果]
+    A[发现 flaky 同一代码多次运行结果不一致] --> B[记录 issue 标签 flaky 附重跑 3 次结果]
     B --> C{分类}
-    C -->|环境 flaky<br>端口冲突/网络/时序| D[限期 7 天]
-    C -->|逻辑 flaky<br>竞态/共享状态/隐式依赖| E[限期 3 天]
+    C -->|环境 flaky 端口冲突/网络/时序| D[限期 7 天]
+    C -->|逻辑 flaky 竞态/共享状态/隐式依赖| E[限期 3 天]
     D --> F{到期修复？}
     E --> F
-    F -->|是| G[关闭 issue<br>根因修复]
-    F -->|否| H[issue 标签变红<br>纳入月度质量 review<br>影响下轮迭代排期]
+    F -->|是| G[关闭 issue 根因修复]
+    F -->|否| H[issue 标签变红 纳入月度质量 review 影响下轮迭代排期]
 ```
 
 ---
@@ -352,10 +352,7 @@ flowchart LR
     A[门禁拦截数] -->|判断门禁是否真的在跑| D[回归通过率]
     B[缺陷逃逸率] -->|直接反映测试是否守住准出| D
     C[自动化稳定性] -->|判断维护成本是否失控| D
-    D --> E[质量结论<br>可信？]
-    
-    style D fill:#ff9,stroke:#333
-    style E fill:#6f6,stroke:#333
+    D --> E[质量结论可信？]
 ```
 
 | 指标 | 口径 | 用途 | 行业基准 |
@@ -380,26 +377,26 @@ flowchart LR
 ## 附录 A：全链路测试资产关系图
 
 ```mermaid
-graph TB
+flowchart TD
     subgraph L0["L0 性能基准"]
-        P1["JMeter / JMH<br>TPS / P95 / 容量上限"]
+        P1[JMeter / JMH TPS / P95 / 容量上限]
     end
 
     subgraph L1["L1 单元测试"]
-        U1["UnitTest.java<br>@ExtendWith(MockitoExtension.class)<br>@Mock + new SUT()"]
+        U1[UnitTest.java MockitoExtension Mock + new SUT]
     end
 
-    subgraph L2["L2 集成（无中间件）"]
-        I2["IntegrationTCase.java<br>@SpringBootTest<br>不 Mock @Component/@Aspect<br>INTERCEPT_COUNT 断言"]
+    subgraph L2["L2 集成 无中间件"]
+        I2[IntegrationTCase.java SpringBootTest 不 Mock Component/Aspect INTERCEPT_COUNT]
     end
 
-    subgraph L3["L3 集成（有中间件）"]
-        I3["IntegrationTCase.java<br>run-integration.sh --module X<br>远程临时栈真连 MySQL/Redis/ZK"]
+    subgraph L3["L3 集成 有中间件"]
+        I3[IntegrationTCase.java run-integration.sh 远程临时栈真连 MySQL/Redis/ZK]
     end
 
     subgraph L4["L4 静态审计"]
-        A1["AspectJPointcutAuditTest<br>正则提取包路径 + 存在性校验"]
-        A2["ConfigHardcodedPasswordAuditTest<br>扫描 application-*.yml"]
+        A1[AspectJPointcutAuditTest 正则提取包路径 + 存在性校验]
+        A2[ConfigHardcodedPasswordAuditTest 扫描 application-*.yml]
     end
 
     P1 -.->|独立生命周期| I3
@@ -409,21 +406,12 @@ graph TB
     A2 -.->|零成本| I3
 
     subgraph 门禁
-        G1["提交门禁<br>L1 + L4"]
-        G2["合并门禁<br>L2 + L3 + Jacoco"]
-        G3["发布门禁<br>全模块远程 + SAST"]
+        G1[提交门禁 L1 + L4]
+        G2[合并门禁 L2 + L3 + Jacoco]
+        G3[发布门禁 全模块远程 + SAST]
     end
 
     G1 -->|阻断 commit| G2 -->|阻断合并| G3
-
-    style L1 fill:#e8f5e9
-    style L2 fill:#e3f2fd
-    style L3 fill:#fce4ec
-    style L4 fill:#fff3e0
-    style L0 fill:#f3e5f5
-    style G1 fill:#c8e6c9
-    style G2 fill:#bbdefb
-    style G3 fill:#f8bbd0
 ```
 
 ---
