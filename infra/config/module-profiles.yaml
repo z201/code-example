@@ -14,6 +14,7 @@ modules:
   SpringBoot-Mybatis-Batch: mysql
   SpringBoot-Mybatis-Explain: mysql
   SpringBoot-Mybatis-Snowflake: mysql
+  SpringBoot-Transaction: mysql
 
   # ── Redis only ──
   SpringBoot-Distributed-Lock-Redis: redis
