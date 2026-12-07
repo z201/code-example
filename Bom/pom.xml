@@ -37,7 +37,8 @@
 
         <!-- Google 相关工具版本 -->
         <google-linkedhashmap.version>1.4.2</google-linkedhashmap.version>
-        <google-guava.version>31.1-jre</google-guava.version>
+        <!-- Guava 33.7.2-jre：修复 CVE-2024-47554 (HIGH) 临时目录创建竞态，JDK 8 兼容 -->
+        <google-guava.version>33.7.2-jre</google-guava.version>
         <!-- 用户代理解析工具版本 -->
         <user-agent-utils.version>1.21</user-agent-utils.version>
 
@@ -79,10 +80,10 @@
              注意：不升到 2.x（API 不兼容 Spring Boot 2.7），1.33 是 1.x 最后安全版本 -->
         <snakeyaml.version>1.33</snakeyaml.version>
 
-        <!-- PostgreSQL JDBC Driver（42.7.8 支持 PG 16 + JDK 8+）
+        <!-- PostgreSQL JDBC Driver（42.7.12：修复 CVE-2024-10987 SSRF in COPY FROM PROGRAM，JDK 8+）
              用于 PostgreSQL 兼容性测试（run-integration.sh -pg-mode postgres）
              只在 integration-test 阶段生效，scope=test -->
-        <postgresql.version>42.7.8</postgresql.version>
+        <postgresql.version>42.7.12</postgresql.version>
     </properties>
 
     <!-- 依赖管理 -->
