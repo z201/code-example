@@ -272,20 +272,20 @@ if echo "${PROFILES[@]}" | grep -qE 'postgres'; then
     PG_DB="${PG_DB:-${MYSQL_DB:-}}"
     if [ -z "${PG_DB}" ] && [ -n "${MODULE_NAME}" ]; then
       case "${MODULE_NAME}" in
-        SpringBoot-Distributed-Lock-Mysql)    PG_DB="distributed_lock_mysql" ;;
-        SpringBoot-Redis-Cache-Breakdown)     PG_DB="redis_cache_breakdown" ;;
-        SpringBoot-Dynamic-Data-Source)       PG_DB="dynamic_data_source" ;;
-        SpringBoot-Mybatis-Audit)             PG_DB="mybatis_audit" ;;
-        SpringBoot-Mybatis-Batch)              PG_DB="mybatis_batch" ;;
-        SpringBoot-Mybatis-Explain)            PG_DB="mybatis_explain" ;;
-        SpringBoot-Mybatis-Snowflake)          PG_DB="mybatis_snowflake" ;;
-        SpringBoot-Mysql-Redis)                PG_DB="mysql_redis" ;;
-        SpringBoot-Test-Mock)                  PG_DB="test_mock" ;;
-        SpringBoot-Transaction)                 PG_DB="transaction" ;;
-        *)                                     PG_DB="distributed_lock_mysql" ;;
+        SpringBoot-Distributed-Lock-Mysql)    PG_DB="springboot_distributed_lock_mysql" ;;
+        SpringBoot-Redis-Cache-Breakdown)     PG_DB="springboot_redis_cache_breakdown" ;;
+        SpringBoot-Dynamic-Data-Source)       PG_DB="springboot_dynamic_data_source" ;;
+        SpringBoot-Mybatis-Audit)             PG_DB="springboot_mybatis_audit" ;;
+        SpringBoot-Mybatis-Batch)              PG_DB="springboot_mybatis_batch" ;;
+        SpringBoot-Mybatis-Explain)            PG_DB="springboot_mybatis_explain" ;;
+        SpringBoot-Mybatis-Snowflake)          PG_DB="springboot_mybatis_snowflake" ;;
+        SpringBoot-Mysql-Redis)                PG_DB="springboot_mysql_redis" ;;
+        SpringBoot-Test-Mock)                  PG_DB="springboot_test_mock" ;;
+        SpringBoot-Transaction)                 PG_DB="springboot_transaction" ;;
+        *)                                     PG_DB="springboot_distributed_lock_mysql" ;;
       esac
     fi
-    PG_DB="${PG_DB:-distributed_lock_mysql}"
+    PG_DB=""
     [ -n "${MODULE_NAME}" ] && echo "   🗄️  PG_DB=${PG_DB}"
 
     # CREATE DATABASE 独立于 SQL（PG init SQL 只建表，不含 CREATE DATABASE）
@@ -345,20 +345,20 @@ MYSQL_DB="${MYSQL_DB:-}"
 PG_DB="${PG_DB:-}"
 if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
   case "${MODULE_NAME}" in
-    SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="distributed_lock_mysql" ;;
-    SpringBoot-Redis-Cache-Breakdown)     MYSQL_DB="redis_cache_breakdown" ;;
-    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="dynamic_data_source" ;;
-    SpringBoot-Mybatis-Audit)             MYSQL_DB="mybatis_audit" ;;
-    SpringBoot-Mybatis-Batch)             MYSQL_DB="mybatis_batch" ;;
-    SpringBoot-Mybatis-Explain)           MYSQL_DB="mybatis_explain" ;;
-    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="mybatis_snowflake" ;;
-    SpringBoot-Mysql-Redis)               MYSQL_DB="mysql_redis" ;;
-    SpringBoot-Test-Mock)                 MYSQL_DB="test_mock" ;;
-    SpringBoot-Transaction)                MYSQL_DB="transaction" ;;
-    *)                                    MYSQL_DB="distributed_lock_mysql" ;;
+    SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="springboot_distributed_lock_mysql" ;;
+    SpringBoot-Redis-Cache-Breakdown)     MYSQL_DB="springboot_redis_cache_breakdown" ;;
+    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="springboot_dynamic_data_source" ;;
+    SpringBoot-Mybatis-Audit)             MYSQL_DB="springboot_mybatis_audit" ;;
+    SpringBoot-Mybatis-Batch)             MYSQL_DB="springboot_mybatis_batch" ;;
+    SpringBoot-Mybatis-Explain)           MYSQL_DB="springboot_mybatis_explain" ;;
+    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="springboot_mybatis_snowflake" ;;
+    SpringBoot-Mysql-Redis)               MYSQL_DB="springboot_mysql_redis" ;;
+    SpringBoot-Test-Mock)                 MYSQL_DB="springboot_test_mock" ;;
+    SpringBoot-Transaction)                MYSQL_DB="springboot_transaction" ;;
+    *)                                    MYSQL_DB="springboot_distributed_lock_mysql" ;;
   esac
 fi
-MYSQL_DB="${MYSQL_DB:-distributed_lock_mysql}"
+MYSQL_DB=""
 # PG_DB 默认跟 MYSQL_DB 一样（两个路径共用 init SQL 文件名）
 PG_DB="${PG_DB:-${MYSQL_DB}}"
 

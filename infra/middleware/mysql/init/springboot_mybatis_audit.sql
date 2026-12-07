@@ -1,11 +1,11 @@
 -- auto-split from mysql-init-all.sql
--- module db: mybatis_audit
+-- module db: springboot_mybatis_audit
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS `mybatis_audit` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS mybatis_audit.`biz_audit_log`;
-CREATE TABLE IF NOT EXISTS mybatis_audit.`biz_audit_log` (
+CREATE DATABASE IF NOT EXISTS `springboot_mybatis_audit` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS springboot_mybatis_audit.`biz_audit_log`;
+CREATE TABLE IF NOT EXISTS springboot_mybatis_audit.`biz_audit_log` (
     `id`               BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
     `is_enable`        BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效',
     `create_time`      BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS mybatis_audit.`biz_audit_log` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TABLE IF EXISTS mybatis_audit.`operation_log`;
-CREATE TABLE IF NOT EXISTS mybatis_audit.`operation_log` (
+DROP TABLE IF EXISTS springboot_mybatis_audit.`operation_log`;
+CREATE TABLE IF NOT EXISTS springboot_mybatis_audit.`operation_log` (
     `id`          BIGINT PRIMARY KEY AUTO_INCREMENT,
     `user_id`     VARCHAR(64) NOT NULL COMMENT '操作用户ID',
     `username`    VARCHAR(50) NOT NULL COMMENT '操作用户名',
@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS mybatis_audit.`operation_log` (
     INDEX idx_created_time(created_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TABLE IF EXISTS mybatis_audit.`data_change_log`;
-CREATE TABLE IF NOT EXISTS mybatis_audit.`data_change_log` (
+DROP TABLE IF EXISTS springboot_mybatis_audit.`data_change_log`;
+CREATE TABLE IF NOT EXISTS springboot_mybatis_audit.`data_change_log` (
     `id`            BIGINT PRIMARY KEY AUTO_INCREMENT,
     `table_name`    VARCHAR(50) NOT NULL COMMENT '表名',
     `record_id`     VARCHAR(64) NOT NULL COMMENT '记录ID',

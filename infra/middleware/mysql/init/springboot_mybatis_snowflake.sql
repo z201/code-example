@@ -1,11 +1,11 @@
 -- auto-split from mysql-init-all.sql
--- module db: mybatis_snowflake
+-- module db: springboot_mybatis_snowflake
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS `mybatis_snowflake` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS mybatis_snowflake.`account`;
-CREATE TABLE IF NOT EXISTS mybatis_snowflake.`account` (
+CREATE DATABASE IF NOT EXISTS `springboot_mybatis_snowflake` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS springboot_mybatis_snowflake.`account`;
+CREATE TABLE IF NOT EXISTS springboot_mybatis_snowflake.`account` (
     `id`            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `is_enable`     BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效',
     `create_time`   BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',

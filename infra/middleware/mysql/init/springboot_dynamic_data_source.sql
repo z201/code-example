@@ -1,11 +1,11 @@
 -- auto-split from mysql-init-all.sql
--- module db: dynamic_data_source
+-- module db: springboot_dynamic_data_source
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS `dynamic_data_source` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS dynamic_data_source.`tenant_info`;
-CREATE TABLE dynamic_data_source.`tenant_info` (
+CREATE DATABASE IF NOT EXISTS `springboot_dynamic_data_source` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS springboot_dynamic_data_source.`tenant_info`;
+CREATE TABLE springboot_dynamic_data_source.`tenant_info` (
     `id`                  BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
     `is_enable`           BIT(1) NOT NULL DEFAULT b'1' COMMENT '数据是否有效 1 有效 0 无效',
     `create_time`         BIGINT(20) UNSIGNED NOT NULL COMMENT '创建时间',
@@ -21,6 +21,6 @@ CREATE TABLE dynamic_data_source.`tenant_info` (
     `system_project`      VARCHAR(255) DEFAULT NULL COMMENT '系统PROJECT',
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-CREATE UNIQUE INDEX tenant_id_unique ON dynamic_data_source.`tenant_info` (tenant_id);
-CREATE UNIQUE INDEX tenant_name_unique ON dynamic_data_source.`tenant_info` (tenant_name);
+CREATE UNIQUE INDEX tenant_id_unique ON springboot_dynamic_data_source.`tenant_info` (tenant_id);
+CREATE UNIQUE INDEX tenant_name_unique ON springboot_dynamic_data_source.`tenant_info` (tenant_name);
 SET FOREIGN_KEY_CHECKS = 1;

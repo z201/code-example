@@ -1,11 +1,11 @@
 -- auto-split from mysql-init-all.sql
--- module db: redis_cache_breakdown
+-- module db: springboot_redis_cache_breakdown
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS `redis_cache_breakdown` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-DROP TABLE IF EXISTS redis_cache_breakdown.`person`;
-CREATE TABLE redis_cache_breakdown.`person` (
+CREATE DATABASE IF NOT EXISTS `springboot_redis_cache_breakdown` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS springboot_redis_cache_breakdown.`person`;
+CREATE TABLE springboot_redis_cache_breakdown.`person` (
     `id`                  BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `full_name`           VARCHAR(10) NOT NULL COMMENT '全名',
     `email`               VARCHAR(50) NOT NULL COMMENT '邮箱',

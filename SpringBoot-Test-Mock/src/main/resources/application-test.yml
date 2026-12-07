@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:mysql://${mysql.host}:${mysql.port}/test_mock?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${mysql.host}:${mysql.port}/springboot_test_mock?useSSL=false&useUnicode=true&autoReconnect=true&failOverReadOnly=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
     username: root
     password: ${spring.datasource.password:root}
     driver-class-name: com.mysql.cj.jdbc.Driver

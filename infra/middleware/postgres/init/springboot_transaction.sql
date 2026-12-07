@@ -1,6 +1,6 @@
 -- SpringBoot-Transaction module — PostgreSQL init
 -- auto-generated for run-integration.sh Step 2.5 (DB_TYPE=postgres)
--- module db: transaction
+-- module db: springboot_transaction
 -- ⚠️ run-integration.sh 会先 CREATE DATABASE，本 SQL 只建表
 -- ⚠️ 故意不加外键约束：事务测试 REQUIRES_NEW 场景下，内部独立事务看不到
 --    外层未提交的 order 记录，PG 外键约束会阻止正常的事务隔离行为
