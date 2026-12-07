@@ -75,9 +75,11 @@
         <!-- zookeeper curator（5.9.0 最新，JDK 8+） -->
         <zookeeper-curator.version>5.9.0</zookeeper-curator.version>
 
-        <!-- 安全补丁：显式覆盖 Spring Boot BOM 管理的低版本组件 -->
-        <!-- SnakeYAML 1.30 → 1.33：修复 CVE-2022-1471 (HIGH RCE 反序列化漏洞)
-             注意：不升到 2.x（API 不兼容 Spring Boot 2.7），1.33 是 1.x 最后安全版本 -->
+        <!-- SnakeYAML：Spring Boot 2.7.18 BOM 官方指定 1.33（也是 1.x 最后安全版本）
+             1.33 已修复 CVE-2022-1471 (HIGH RCE)
+             不升到 2.x：2.x 去掉了 Representer/Constructor 无参构造，
+             Spring Boot 2.7.x 内部 YAML 加载依赖这些构造 → 升了全项目启动崩
+             （直到 Spring Boot 3.0+ 才适配 SnakeYAML 2.x，需要 JDK 17 + Jakarta EE 迁移） -->
         <snakeyaml.version>1.33</snakeyaml.version>
 
         <!-- PostgreSQL JDBC Driver（42.7.12：修复 CVE-2024-10987 SSRF in COPY FROM PROGRAM，JDK 8+）
@@ -116,9 +118,9 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- ⚠️ 安全补丁：显式覆盖 SnakeYAML 版本（CVE-2022-1471 RCE）
+            <!-- SnakeYAML 1.33：与 Spring Boot 2.7.18 BOM 保持一致
                  必须放在 Spring Boot BOM import 之后（Maven 后声明优先）
-                 1.33 是 1.x 最后安全版本，2.x API 不兼容 Spring Boot 2.7 -->
+                 2.x 不兼容：Representer/Constructor 无参构造被删 → NoSuchMethodError -->
             <dependency>
                 <groupId>org.yaml</groupId>
                 <artifactId>snakeyaml</artifactId>
