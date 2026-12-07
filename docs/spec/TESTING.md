@@ -1,8 +1,8 @@
 # 测试规范
 
 > **状态**：正式规范，Git 追踪
-> **版本**：v2.0（v1.0 补全理论基础 + Mermaid 图示）
-> **关联**：实践落地见 `.workspace/TESTING_PRACTICE.md`
+> **版本**：v2.1（v2.0 瘦身——剥离项目具体内容到实践文档，保持规范纯理论）
+> **关联实践**：`.workspace/TESTING_PRACTICE.md`（code-example 专属落地快照，含项目具体风险矩阵、禁止事项、环境隔离实现）
 
 ---
 
@@ -13,7 +13,7 @@
 | 工具 | 作用 | 应用章节 |
 |------|------|----------|
 | 测试金字塔 | 分配单元、集成、E2E 比例 | §1 分层定义 |
-| 风险矩阵（概率 × 影响） | 决定测试深度与优先级 | §3 缺口分析 |
+| 风险矩阵 | 决定测试深度与优先级 | §3 风险分析方法论 |
 | 门禁分层 | 提交/合并/发布三级阻断 | §6 门禁体系 |
 | 缺陷逃逸率 / 回归通过率 | 判断质量结论是否可信 | §7 度量口径 |
 
@@ -48,10 +48,10 @@
 
 | 风险层级 | 概率 | 影响 | 测试深度 |
 |----------|:----:|:----:|----------|
-| **P0 必须深测** | 🔴 高 | 🔴 高 | 探索性测试 + 多组数据变体 + 与利益相关者评审 |
-| **P1 高影响低概率** | 🟢 低 | 🔴 高 | 针对性回归 + 明确自动回滚机制 |
-| **P2 高频低影响** | 🔴 高 | 🟢 低 | 完整单测覆盖 + 定期清理冗余用例 |
-| **P3 低风险边缘** | 🟢 低 | 🟢 低 | 静态扫描 + 少量冒烟 |
+| **P0 必须深测** | 高 | 高 | 探索性测试 + 多组数据变体 + 与利益相关者评审 |
+| **P1 高影响低概率** | 低 | 高 | 针对性回归 + 明确自动回滚机制 |
+| **P2 高频低影响** | 高 | 低 | 完整单测覆盖 + 定期清理冗余用例 |
+| **P3 低风险边缘** | 低 | 低 | 静态扫描 + 少量冒烟 |
 
 矩阵的价值在于**提供可辩护的决策框架**，避免"功能 A 重要所以要全量回归"或"这个模块刚改完所以多测几轮"这种缺乏系统性的凭感觉分配。
 
@@ -133,7 +133,7 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 | **L4 静态审计** | 硬编码密码、AspectJ pointcut、依赖漏洞 | 毫秒级 | 零 | `*AuditTest.java` | 纯防御性，零执行成本 |
 | **L0 性能基准** | TPS、P95、容量上限 | 分钟级 | 视场景 | `*Benchmark*.java` | 非功能测试，独立生命周期 |
 
-> L2 和 L3 同名（都是 `IntegrationTCase`），但执行方式不同——L2 本地 `mvn test` 就能跑，L3 必须起中间件栈。
+> L2 和 L3 可以同名（如都叫 `IntegrationTCase`），但执行方式必须明确区分——L2 本地就能跑，L3 必须起中间件栈。项目在规范实施时要为每一层的执行方式建立约定。
 
 ### 1.2 新增代码的测试选择决策树
 
@@ -141,12 +141,12 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 flowchart TD
     A[新增或修改类/方法] --> B{纯逻辑？}
     B -->|是| L1[L1 单元测试 Mock 依赖 覆盖正常/边界/异常]
-    B -->|否| C{有外部依赖？MySQL/Redis/ZK/HTTP}
-    C -->|是| L3[L3 IntegrationTCase 真连中间件 禁用 MockBean]
-    C -->|否| D{有 Spring 容器？Component/Aspect/Configuration}
-    D -->|是| L2[L2 IntegrationTCase SpringBootTest 切面触发断言]
+    B -->|否| C{有外部依赖？DB/MQ/HTTP}
+    C -->|是| L3[L3 集成测试 真连中间件]
+    C -->|否| D{有 Spring 容器？Component/Aspect}
+    D -->|是| L2[L2 集成测试 SpringBootTest 切面断言]
     D -->|否| E{Controller 端点？}
-    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径 可以 Mock Feign/MailSender 但不能 Mock Component/Aspect]
+    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径]
     E -->|否| L1_2[L1 UnitTest 即可]
 ```
 
@@ -158,21 +158,26 @@ flowchart TD
 |------|----------|----------|
 | **L1 单元** | 主路径 + 边界条件（空值、极值、超长、并发）+ 至少一个异常路径 | 只测 happy path |
 | **L2 集成** | Spring Context 启动 + Controller/Service 主路径 + 异常路径 + 切面触发断言（如有 @Aspect） | Mock 掉 @Aspect 或 @Component |
-| **L3 集成** | 主路径 + 边界 + 异常 + **权限**（未登录/越权/数据权限）+ 并发竞争（如有） | 硬编码中间件端口（3306/6379/2181） |
-| **L4 静态** | 硬编码密码扫描 + AspectJ pointcut 存在性校验 + 依赖漏洞扫描 | 正则表达式必须覆盖所有模块 src/main/java |
-| **L0 JMH** | 基线 + 容量 + 峰值三类分开设计 | 只有平均响应时间没有瓶颈定位 |
+| **L3 集成** | 主路径 + 边界 + 异常 + **权限**（未登录/越权/数据权限）+ 并发竞争（如有） | 硬编码中间件端口 |
+| **L4 静态** | 硬编码密码扫描 + AspectJ pointcut 存在性校验 + 依赖漏洞扫描 | 正则表达式必须覆盖全部源码 |
+| **L0 性能** | 基线 + 容量 + 峰值三类分开设计 | 只有平均响应时间没有瓶颈定位 |
 
-### 1.4 三层配置职责边界（环境隔离）
+### 1.4 三层配置职责边界（环境隔离通用原则）
 
 ```mermaid
 flowchart LR
-    A[application.yml 通用参数 连接池/超时/序列化] -->|"不写 host/port"| B[application-dev.yml dev-local SwitchHosts 域名]
-    A -->|"不写 host/port"| C[application-test.yml 空的 不写地址]
-    C -->|"优先级最高"| D[run-integration.sh 动态生成 -D 参数 db.host/db.port/redis.host]
-    D --> E[远程临时栈 MySQL 3307/Redis 6380]
+    A[通用配置 连接池/超时/序列化 不写 host/port] --> B[dev-local 环境特定参数]
+    A --> C[test 环境空配置 不写地址]
+    C --> D[测试 runner 动态注入 优先级最高]
+    D --> E[远程临时栈]
     D --> F[本地 CI / Testcontainers]
-    D --> G[准生产 192.168.31.161]
+    D --> G[准生产环境]
 ```
+
+**原则**：
+- 通用配置文件只写框架层面的参数（连接池大小、超时时间、序列化格式），不写中间件 host/port
+- 环境特定配置按 profile 分离（dev/test/staging），test profile 应保持"零中间件地址"
+- 动态注入层（如 CI 参数、测试 runner 脚本、环境变量）覆盖范围最广
 
 ---
 
@@ -180,23 +185,23 @@ flowchart LR
 
 ### 2.1 规则矩阵
 
-| 场景 | 允许 | 禁止 | 理论依据 |
-|------|------|------|----------|
+| 场景 | 允许 | 禁止 | 原因 |
+|------|------|------|------|
 | L1 UnitTest 测 Service | `@Mock Dao` + `Mockito.when()` | `@MockBean Dao` | 不需要 Spring 容器，Mock 足够快 |
 | L2 IntegrationTCase 测 Controller | `@SpringBootTest` + MockMvc | `@MockBean MyAspect` | 切面临时被替换 → 永远不会 weaving → 假绿 |
 | L2 IntegrationTCase 测 Bean 协作 | 真 Bean | `@MockBean MyComponent` | 业务逻辑被替换 → 不验证真实协作关系 |
-| L3 IntegrationTCase 测 SQL | 真连 MySQL/PG | `@MockBean Dao` | 不验证 SQL 正确性、事务行为、方言兼容性 |
+| L3 IntegrationTCase 测 SQL | 真连数据库 | `@MockBean Dao` | 不验证 SQL 正确性、事务行为、方言兼容性 |
 | 外部 HTTP 依赖 | `@MockBean FeignClient` 或 WireMock | — | 不引入网络不确定性 |
 | 异步消息 | `@MockBean MessagePublisher` 或 embedded broker | — | 除非专门测消息队列集成 |
 
-### 2.2 切面触发断言三层加固
+### 2.2 切面触发断言三层加固（通用模式）
 
 > @Aspect 切面是最容易被静默跳过的组件——单元测试 `new Bean()` 不触发 weaving，IntegrationTCase 如果 Mock 了切面类也跳过。
 
 ```mermaid
 flowchart TB
     subgraph Layer1["Layer 1 静态审计 CI 自动跑 零成本"]
-        A[AspectJPointcutAuditTest 正则提取包路径] --> B{目标包存在？}
+        A[Aspect pointcut 静态审计测试 正则提取包路径] --> B{目标包存在？}
         B -->|否| FAIL[CI FAILURE 定位切面]
         B -->|是| PASS[通过]
     end
@@ -216,30 +221,36 @@ flowchart TB
     Layer2 -.->|运行时观测| Layer3
 ```
 
+**落地模板**：
+1. 静态审计测试：扫描所有 `@Aspect` 类的 execution/@annotation 表达式，验证包路径在源码中真实存在（可命名为 `*AspectPointcutAuditTest*`）
+2. 每个 `@Aspect` 加 `public static final AtomicInteger INTERCEPT_COUNT`，在 around/before/after 入口 increment
+3. 每个 IntegrationTCase 加 `@BeforeEach reset INTERCEPT_COUNT` + `assertTrue(INTERCEPT_COUNT.get() >= 1)`
+
 ---
 
-## §3 风险矩阵（缺口分析）
+## §3 风险分析方法论
 
-### 3.1 优先级判定
+### 3.1 风险矩阵通用公式
 
-| 缺口类型 | 风险 | 实现成本 | 优先级 | 典型案例 |
-|----------|:----:|:--------:|:------:|----------|
-| **门禁漏扫**（failIfNoTests=false） | 🔴 | 🟢 | **P0** | 写了 IntegrationTCase 但命名不匹配 → 静默跳过 |
-| **覆盖率报告缺失** | 🟡 | 🟢 | **P0** | Jacoco prepare-agent 已配置但 report 没启用 |
-| **分层归属不清晰** | 🟡 | 🟡 | **P1** | L2/L3 同名 IntegrationTCase，不知道该不该起栈 |
-| **Mock 策略不统一** | 🟡 | 🟡 | **P1** | 有的模块 Mock @Aspect 有的不 → 测试深度不一致 |
-| **门禁阻断未挂 CI** | 🔴 | 🔴 | **P3** | 无 CI → 门禁靠自觉 → 测试失败不阻断交付 |
-| **性能基线缺失** | 🟡 | 🔴 | **P3** | 不知道"正常响应时间" → 无法判断"慢" |
-| **SAST 安全扫描** | 🟡 | 🟡 | **P3** | Dependabot 覆盖依赖漏洞，但静态代码安全无自动 |
-| **Flaky 无治理机制** | 🟡 | 🟢 | **P2** | 发现 flaky 靠发现者修，无流程 |
-| **契约测试缺失** | 🟢 | 🟡 | **P3** | 项目无真实前端 → REST Assured 价值有限 |
+```
+风险优先级 RPN = 发生概率 P × 影响严重度 I × 可探测性 D
+```
 
-**判断原则**：
+| 风险层级 | 概率 P | 影响 I | 测试深度 |
+|----------|:------:|:------:|----------|
+| **P0 必须深测** | 高 | 高 | 探索性测试 + 多组数据变体 + 与利益相关者评审 |
+| **P1 高影响低概率** | 低 | 高 | 针对性回归 + 明确自动回滚机制 |
+| **P2 高频低影响** | 高 | 低 | 完整单测覆盖 + 定期清理冗余用例 |
+| **P3 低风险边缘** | 低 | 低 | 静态扫描 + 少量冒烟 |
+
+### 3.2 优先级判断原则
 
 - **P0**：一行配置就能修，但不修会直接导致测试被静默跳过或无法被观测
 - **P1**：需要统一规则但不引入新技术
 - **P2**：需要建立流程但技术栈已有
 - **P3**：需要引入新基础设施或决策层拍板
+
+> **项目具体风险矩阵（含本项目专属缺口清单）** 见实践文档 §6。
 
 ---
 
@@ -251,34 +262,37 @@ flowchart TB
 | IntegrationTCase 用 `@MockBean` Mock `@Aspect` / `@Component` | 业务逻辑被替换 → 不验证真实协作 → 假绿 | 不要 Mock 切面和业务组件 |
 | 只测 happy path 的 IntegrationTCase | 等于没测 | 主路径 + 边界 + 异常三条路径必须覆盖 |
 | 注释掉测试来让构建通过 | 训练团队习惯性跳过 → 门禁形同虚设 | 发现 flaky → 记录 issue → 限期修复 |
-| IntegrationTCase 硬编码中间件端口 | 环境切换时全部失效 | 从 `-D` 参数或环境变量读取 |
-| JVM 参数中出现连续 `--` 的 XML 注释 | Maven POM 解析失败 | 把 `--profile` 这类参数拆到独立注释行 |
-| 单参数重载歧义（`success(T)` vs `success(String)`） | Java 编译器优先选更具体的版本，导致 String 永远匹配 String 版 | 给 String 版加 Javadoc 警告；测试用非 String 类型避开 |
+| IntegrationTCase 硬编码中间件端口 | 环境切换时全部失效 | 从动态注入层（-D 参数 / 环境变量 / CI 配置）读取 |
+| IntegrationTCase 硬编码中间件密码 | 生产环境切换时全部失效 + 安全风险 | 用 `${ENV_VAR:default}` 占位符 |
+
+> **项目具体发现的坑（含代码示例）** 见实践文档 §7。
 
 ---
 
-## §5 环境隔离标准
+## §5 环境隔离通用原则
 
 ### 5.1 零残留集成测试栈
 
 ```mermaid
 flowchart LR
-    subgraph "run-integration.sh --module X"
-        A[COMPOSE_PROJECT_NAME example-test-*] --> B[按需启动中间件 MySQL/Redis/ZK]
-        B --> C[零物理机 publish 仅内部网络通信]
-        C --> D[named volume 测试结束 compose down -v]
+    subgraph "测试 runner 启动"
+        A[隔离的 COMPOSE_PROJECT_NAME 前缀] --> B[按需启动中间件栈]
+        B --> C[零物理机端口 publish 仅内部网络通信]
+        C --> D[测试结束 compose down -v 销毁]
     end
 
     D --> E[物理机零数据残留]
 ```
 
-| 项目 | 要求 |
-|------|------|
-| COMPOSE_PROJECT_NAME | 统一前缀 `example-test-*`，隔离准生产栈 |
+| 项目 | 通用要求 |
+|------|----------|
+| COMPOSE_PROJECT_NAME | 统一前缀，隔离生产/准生产栈 |
 | 端口 | 零物理机 publish，仅 compose 内部网络通信 |
 | 数据卷 | named volume + `docker compose down -v` 测试结束销毁 |
-| 初始化 | run-integration.sh 按模块动态查找 SQL 文件，仅加载当前测试所需 |
-| 报告 | 远程统一收集到 `/home/workspace/reports/<项目名>/<模块>/<时间戳>/` |
+| 初始化 SQL | 按模块动态加载，仅加载当前测试所需 |
+| 报告 | 统一收集到指定目录，按时间戳归档 |
+
+> **项目具体实现（如前缀、路径、run-integration.sh）** 见实践文档 §3.4。
 
 ---
 
@@ -289,7 +303,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph 提交门禁
-        A1[git commit 前] --> A2{L1 UnitTest 全过 L4 静态审计通过}
+        A1[commit 前] --> A2{L1 UnitTest 全过 L4 静态审计通过}
         A2 -->|否| BLOCK1[阻断 commit 开发就地修复]
         A2 -->|是| A3[commit 继续]
     end
@@ -301,7 +315,7 @@ flowchart TD
     end
 
     subgraph 发布门禁
-        C1[准生产部署前] --> C2{全模块远程通过 安全扫描无高风险}
+        C1[部署前] --> C2{全模块远程通过 安全扫描无高风险}
         C2 -->|否| BLOCK3[阻断发布 回到候选版本]
         C2 -->|是| C3[部署 + 灰度观测]
     end
@@ -374,7 +388,7 @@ flowchart LR
 
 ---
 
-## 附录 A：全链路测试资产关系图
+## 附录 A：通用分层示意图
 
 ```mermaid
 flowchart TD
@@ -383,20 +397,20 @@ flowchart TD
     end
 
     subgraph L1["L1 单元测试"]
-        U1[UnitTest.java MockitoExtension Mock + new SUT]
+        U1[Mockito Mock + new SUT]
     end
 
     subgraph L2["L2 集成 无中间件"]
-        I2[IntegrationTCase.java SpringBootTest 不 Mock Component/Aspect INTERCEPT_COUNT]
+        I2[SpringBootTest 不 Mock Component/Aspect]
     end
 
     subgraph L3["L3 集成 有中间件"]
-        I3[IntegrationTCase.java run-integration.sh 远程临时栈真连 MySQL/Redis/ZK]
+        I3[真连中间件 事务 分布式锁]
     end
 
     subgraph L4["L4 静态审计"]
-        A1[AspectJPointcutAuditTest 正则提取包路径 + 存在性校验]
-        A2[ConfigHardcodedPasswordAuditTest 扫描 application-*.yml]
+        A1[Aspect pointcut 存在性校验]
+        A2[硬编码密码扫描]
     end
 
     P1 -.->|独立生命周期| I3
@@ -416,8 +430,8 @@ flowchart TD
 
 ---
 
-*规范版本：v2.0*  
+*规范版本：v2.1*  
 *撰写日期：2026-12-07*  
 *方法论：测试金字塔 + 风险矩阵 + 门禁分层 + 缺陷逃逸率  
 行业依据：Mike Cohn 测试金字塔 / Google 软件工程 / Netflix Kayenta / ThoughtWorks 持续交付  
-适用范围：Spring Boot 2.7 / JDK 8 项目*
+适用范围：所有 Java Spring Boot 项目*
