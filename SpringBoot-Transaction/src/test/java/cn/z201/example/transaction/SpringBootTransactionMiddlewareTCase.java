@@ -164,13 +164,20 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
                 TradeOrder order = tradeOrderService.createOrder("ORD-RN-001", new BigDecimal("77.00"));
                 assertTrue(order.getId() > 0, "外层 order 应成功");
 
-                // 在另一个 TransactionTemplate 里模拟 REQUIRES_NEW
+                // ⚠️ 关键：直接 DAO insert（不用 orderItemService.insertItemRequiresNew）
+                // 因为 Service 层的 REQUIRES_NEW + 这里编程式 REQUIRES_NEW = 两层嵌套，
+                // 最内层 DAO 会在独立事务先 commit → 中间层 rollback 管不了
                 TransactionTemplate innerTx = new TransactionTemplate(transactionTemplate.getTransactionManager());
                 innerTx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
                 try {
                     innerTx.execute((innerStatus) -> {
-                        orderItemService.insertItemRequiresNew(
-                                order.getId(), "手机壳", 1, new BigDecimal("77.00"));
+                        // 直接 DAO insert — 不走 Service 层 REQUIRES_NEW，避免两层嵌套
+                        cn.z201.example.transaction.entity.OrderItem item = new cn.z201.example.transaction.entity.OrderItem();
+                        item.setOrderId(order.getId());
+                        item.setProductName("手机壳");
+                        item.setQuantity(1);
+                        item.setPrice(new BigDecimal("77.00"));
+                        orderItemDao.insert(item);
                         throw new RuntimeException("模拟 REQUIRES_NEW 内部异常");
                     });
                 } catch (RuntimeException ignore) {
