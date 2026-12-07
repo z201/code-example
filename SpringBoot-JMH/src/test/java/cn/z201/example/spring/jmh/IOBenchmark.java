@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
  * @author z201.coding@gmail.com
  */
 @State(Scope.Thread)
-public class IOBenchmarkTest {
+public class IOBenchmark {
 
     @Param({"1000", "10000", "100000"})
     private int size;
@@ -100,7 +100,7 @@ public class IOBenchmarkTest {
         public byte[] data;
 
         @Setup
-        public void setup(IOBenchmarkTest test) throws IOException {
+        public void setup(IOBenchmark test) throws IOException {
             data = test.testObjectSerialization();
         }
     }
@@ -128,7 +128,7 @@ public class IOBenchmarkTest {
 
     public static void main(String[] args) throws RunnerException {
         Options opt = new OptionsBuilder()
-                .include(IOBenchmarkTest.class.getSimpleName())
+                .include(IOBenchmark.class.getSimpleName())
                 .forks(1)
                 .warmupIterations(3)
                 .measurementIterations(5)

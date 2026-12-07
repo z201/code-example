@@ -5,6 +5,7 @@ import cn.z201.example.spring.mybatis.audit.factory.AuditLogDataFactory;
 import cn.z201.example.spring.mybatis.audit.persistence.dao.BizAuditLogDao;
 import cn.z201.example.spring.mybatis.audit.persistence.entity.BizAuditLog;
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
@@ -32,16 +33,7 @@ public class SpringBootMybatisAuditMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
@@ -164,5 +156,15 @@ public class SpringBootMybatisAuditMiddlewareTCase extends BaseMiddlewareTCase {
                 "@MonitorAnnotation 切面应拦截至少 1 次（around() 未被触发 → execution/@annotation 包路径可能错误）");
 
         log.info("✅ 切面实际触发验证: INTERCEPT_COUNT={}", MonitorAnnotationAspect.INTERCEPT_COUNT.get());
+    }
+
+    // ── Test 6: selectById 不存在的 id → null ──
+
+    @Test
+    @Order(6)
+    void selectById_nonExistentId_shouldReturnNull() {
+        BizAuditLog found = auditLogDao.selectById(999999L);
+        assertNull(found, "selectById(999999) 不存在应返回 null");
+        log.info("✅ Audit selectById 不存在 id: 返回 null");
     }
 }

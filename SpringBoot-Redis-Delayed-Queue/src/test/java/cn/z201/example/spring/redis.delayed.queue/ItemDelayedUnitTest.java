@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * ItemDelayedI 延时对象单元测试（实现了 java.util.concurrent.Delayed）
  */
 @DisplayName("ItemDelayedI 延时队列元素测试")
-class ItemDelayedITest {
+class ItemDelayedUnitTest {
 
     @Test
     @DisplayName("构造器正确初始化字段")

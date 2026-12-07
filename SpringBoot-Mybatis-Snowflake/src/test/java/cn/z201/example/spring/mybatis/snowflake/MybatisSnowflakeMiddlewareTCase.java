@@ -8,7 +8,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -22,6 +22,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
+import cn.z201.example.spring.mybatis.snowflake.factory.SnowflakeDataFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,21 +32,13 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
+public class MybatisSnowflakeMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
@@ -54,11 +48,11 @@ public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
     AccountToolService accountToolService;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    SnowflakeDataFactory snowflakeFactory;
 
     @BeforeEach
     void cleanup() {
-        jdbcTemplate.execute("DELETE FROM account");
+        snowflakeFactory.clear();
     }
 
     // ── Test 1: 并发 10 条 insert → Snowflake ID 应唯一不重复 ──
@@ -130,5 +124,36 @@ public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
                 "Snowflake ID 应趋势递增：" + sorted.get(i - 1) + " < " + sorted.get(i));
         }
         log.info("✅ Snowflake ID 20 条趋势递增");
+    }
+
+    // ── Test 4: selectById 不存在的 id → null ──
+
+    @Test
+    @Order(4)
+    void selectById_nonExistentId_shouldReturnNull() {
+        Account found = accountDao.selectById(999999L);
+        assertNull(found, "selectById(999999) 不存在应返回 null");
+        log.info("✅ selectById 不存在 id: 返回 null");
+    }
+
+    // ── Test 5: deleteById 不存在的 id → affected rows = 0 ──
+
+    @Test
+    @Order(5)
+    void deleteById_nonExistentId_shouldReturnZero() {
+        int affected = accountDao.deleteById(999999L);
+        assertEquals(0, affected, "deleteById(不存在) 影响行数应为 0");
+        log.info("✅ deleteById 不存在 id: affected=0");
+    }
+
+    // ── Test 6: selectList 空表 → 返回空列表（非 null） ──
+
+    @Test
+    @Order(6)
+    void selectList_emptyTable_shouldReturnEmptyList() {
+        List<Account> list = accountDao.selectList(new QueryWrapper<>());
+        assertNotNull(list, "selectList 空表不应返回 null");
+        assertTrue(list.isEmpty(), "selectList 空表应返回空列表");
+        log.info("✅ selectList 空表: 返回空列表");
     }
 }

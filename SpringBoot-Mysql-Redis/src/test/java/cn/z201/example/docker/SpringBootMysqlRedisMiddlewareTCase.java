@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Properties;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,37 +37,11 @@ public class SpringBootMysqlRedisMiddlewareTCase extends BaseMiddlewareTCase {
 
     /**
      * 门禁：DB + Redis 双端口可达性检测
-     * 不可达 → 整个测试类 skip（Assumptions.assumeFalse）
-     * 可达 → 继续执行测试
+     * verify() 不可达 → 整个测试类 skip（Assumptions.assumeFalse）
      */
     @BeforeAll
     static void gate() {
-        String dbHost = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int dbPort = Integer.parseInt(System.getProperty("db.port", "3306"));
-        String redisHost = System.getProperty("spring.redis.host", System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
-        int redisPort = Integer.parseInt(System.getProperty("spring.redis.port", "6379"));
-
-        log.info("🔒 门禁检测 DB: {}:{} + Redis: {}:{}", dbHost, dbPort, redisHost, redisPort);
-
-        boolean dbOk = checkPort(dbHost, dbPort);
-        boolean redisOk = checkPort(redisHost, redisPort);
-
-        if (!dbOk || !redisOk) {
-            String missing = (!dbOk ? "MySQL " : "") + (!redisOk ? "Redis" : "");
-            log.warn("⚠️  门禁跳过: {} 不可达 — {}", missing,
-                dbOk ? "MySQL OK" : "MySQL FAIL, " + (redisOk ? "Redis OK" : "Redis FAIL"));
-            Assumptions.assumeFalse(true, "门禁跳过: " + missing + " 不可达");
-        }
-        log.info("✅ DB + Redis 都可达，门禁通过");
-    }
-
-    private static boolean checkPort(String host, int port) {
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        verify(Middleware.MYSQL, Middleware.REDIS);
     }
 
     // ── Bean 注入 ──

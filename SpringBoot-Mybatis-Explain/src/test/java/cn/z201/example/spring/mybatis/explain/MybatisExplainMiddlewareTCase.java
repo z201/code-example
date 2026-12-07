@@ -9,7 +9,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
+import cn.z201.example.spring.mybatis.explain.factory.ExplainDataFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,55 +36,29 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class AppApplicationMiddlewareTCase extends BaseMiddlewareTCase {
+public class MybatisExplainMiddlewareTCase extends BaseMiddlewareTCase {
 
     /** 门禁：MySQL 可达性检测 */
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
     AccountDao accountDao;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    ExplainDataFactory explainFactory;
 
     /**
-     * 每个测试前清空 account 表 + 重置自增序列
-     * 注意：MybatisConfig 配了 BlockAttackInnerInterceptor（防全表删/更新的安全插件），
-     * 所以不能用 accountDao.delete(null) — 会被拦截抛 Prohibition of full table deletion
-     * 改用 JdbcTemplate 直接执行，绕过 MyBatis-Plus 插件链
-     *
-     * 自增重置 DB 无关化：
-     *   MySQL     → ALTER TABLE account AUTO_INCREMENT = 1
-     *   PostgreSQL → ALTER SEQUENCE account_id_seq RESTART WITH 1
-     * （测试里 hardcode selectById(1L)/deleteById(1L)，必须确保 insert 从 id=1 开始）
+     * 每个测试前清空 account 表 + 重置自增序列（MySQL/PG 双兼容）
+     * 统一委托给 ExplainDataFactory.clear()
      */
     @BeforeEach
     void truncateTable() {
-        jdbcTemplate.execute("DELETE FROM account");
-        try {
-            String product = jdbcTemplate.getDataSource()
-                .getConnection().getMetaData().getDatabaseProductName();
-            if (product.contains("MySQL")) {
-                jdbcTemplate.execute("ALTER TABLE account AUTO_INCREMENT = 1");
-            } else if (product.contains("PostgreSQL")) {
-                jdbcTemplate.execute("ALTER SEQUENCE account_id_seq RESTART WITH 1");
-            }
-        } catch (Exception e) {
-            log.warn("⚠️ 重置自增序列失败（不影响测试）: {}", e.getMessage());
-        }
+        explainFactory.clear();
     }
 
     // ── Test 1: 单条 insert 循环 1000 条 + selectCount 验证 ──

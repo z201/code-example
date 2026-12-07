@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,16 +36,7 @@ public class SpringBootRedisScanMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("redis.host", System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("redis.port", "6379"));
-        log.info("🔒 门禁检测 Redis 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ Redis 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: Redis 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: Redis 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.REDIS);
     }
 
     private final ScanTool scanTool;

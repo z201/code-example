@@ -89,11 +89,11 @@
             </dependency>
     
         <!-- Test support: BaseMiddlewareTCase / BaseContainerTCase / INFRA -->
+        <!-- 测试基类：独立 Test-Support 模块，替代原 springboot-test-mock test-jar -->
         <dependency>
             <groupId>cn.z201.example</groupId>
-            <artifactId>springboot-test-mock</artifactId>
+            <artifactId>test-support</artifactId>
             <version>1.1.0</version>
-            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
 </dependencies>

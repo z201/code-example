@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  * @author z201.coding@gmail.com
  */
 @State(Scope.Thread)
-public class BasicBenchmarkTest {
+public class BasicBenchmark {
 
     /**
      * 测试数据规模，通过@Param注解指定多个测试规模
@@ -163,7 +163,7 @@ public class BasicBenchmarkTest {
      */
     public static void main(String[] args) throws RunnerException {
         Options opt = new OptionsBuilder()
-                .include(BasicBenchmarkTest.class.getSimpleName())
+                .include(BasicBenchmark.class.getSimpleName())
                 .forks(1)
                 .warmupIterations(3)
                 .measurementIterations(5)

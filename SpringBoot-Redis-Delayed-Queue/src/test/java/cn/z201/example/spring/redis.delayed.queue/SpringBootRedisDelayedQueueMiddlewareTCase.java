@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,17 +40,7 @@ class SpringBootRedisDelayedQueueMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("spring.redis.host",
-                System.getenv().getOrDefault("REDIS_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("spring.redis.port", "6379"));
-        log.info("🔒 门禁检测 Redis 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ Redis 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️ 门禁跳过: Redis 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: Redis 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.REDIS);
     }
 
     @Autowired

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 继承 example-parent 拿版本管理 -->
+    <parent>
+        <groupId>cn.z201.example</groupId>
+        <artifactId>example-parent</artifactId>
+        <version>1.1.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>test-support</artifactId>
+    <packaging>jar</packaging>
+    <name>Test-Support</name>
+    <description>
+        全项目通用测试基础设施 — 仅包含 Spring Boot Test 基类、中间件门禁健康检查、环境探测。
+        消费方以 scope=test 引用，零 Spring Boot Starter / MySQL / Redis 重依赖传递。
+    </description>
+
+    <!--
+        Test-Support 的设计契约：
+        ┌──────────────────────────────────────────────────────────────┐
+        │ 只放跨模块复用的"测试基类/工具"，不包含任何业务代码或 SpringBootApplication  │
+        │ 依赖重量 ≈ 3 个：spring-boot-test + junit-jupiter-api + lombok      │
+        │ 禁止引入：spring-boot-starter-* / data-jdbc / mysql / redis / undertow  │
+        └──────────────────────────────────────────────────────────────┘
+    -->
+
+    <dependencies>
+        <!--
+            Spring Boot Test Starter: 测试基础设施一站式
+            传递 spring-boot-test + spring-test + spring-test-junit5 + junit-jupiter + mockito
+            scope=compile 因为 Test-Support 本身就是测试工具 jar
+            Spring Boot BOM 管版本（2.7.18）
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <!--
+                显式 compile scope 覆盖 BOM 默认的 test scope
+                因为 Test-Support 的 src/main/java 需要编译期可见 SpringExtension / JUnit API
+                消费方引用时以 scope=test 引用 Test-Support，传递下来的 spring-boot-starter-test
+                也会变成 test scope，不会污染消费方的 compile 依赖
+            -->
+            <scope>compile</scope>
+        </dependency>
+
+        <!--
+            Lombok: @Slf4j 注解 + annotationProcessorPaths 配置
+            scope=provided 表示注解处理器运行时不需要，但编译时必须有
+        -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>1.8</source>
+                    <target>1.8</target>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

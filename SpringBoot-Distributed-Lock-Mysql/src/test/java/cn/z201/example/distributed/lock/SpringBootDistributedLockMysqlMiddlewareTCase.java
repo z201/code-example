@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -16,6 +17,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
+import cn.z201.example.distributed.lock.factory.DistributedLockDataFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,32 +30,24 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootDistributedLockMysqlMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
     DistributedLockTool lockTool;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    DistributedLockDataFactory lockFactory;
 
     @BeforeEach
     void cleanup() {
-        jdbcTemplate.execute("DELETE FROM distributed_lock");
+        lockFactory.clear();
     }
 
     // ── Test 1: 并发 10 线程抢同一 key → 恰好 1 个 lock 成功 ──
@@ -150,10 +145,11 @@ public class SpringBootDistributedLockMysqlMiddlewareTCase extends BaseMiddlewar
         String key = "stress:" + UUID.randomUUID();
         int threadCount = 100;
 
-        // 先预插入一条（让 FOR UPDATE 有行可锁）
-        lockTool.lock(key, UUID.randomUUID().toString());
-        // 删掉（让 100 线程从零开始竞争）
-        jdbcTemplate.update("DELETE FROM distributed_lock WHERE lock_id = ?", key);
+        // 先预插入一条（让 FOR UPDATE 有行可锁），再释放（让 100 线程从零开始竞争）
+        String preKey = key;
+        String preValue = UUID.randomUUID().toString();
+        lockTool.lock(preKey, preValue);
+        lockTool.unLock(preKey, preValue);
 
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger failCount = new AtomicInteger(0);
@@ -208,5 +204,32 @@ public class SpringBootDistributedLockMysqlMiddlewareTCase extends BaseMiddlewar
             threadCount, failCount.get(), elapsedMs);
         // elapsed 参考：PG 行锁串行 100 × 50ms ≈ 5s，MySQL 类似
         assertTrue(elapsedMs < 15000, "100 线程串行持有 50ms 应 < 15s，实际 " + elapsedMs + "ms");
+    }
+
+    // ── Test 5: unlock 不存在的 key → 返回 false（EmptyResultDataAccessException 被 catch） ──
+
+    @Test
+    @Order(5)
+    void unlock_nonExistentKey_shouldReturnFalse() {
+        Boolean result = lockTool.unLock("never-existed-key", "any-value");
+        assertFalse(Boolean.TRUE.equals(result), "unlock 不存在的 key 应返回 false（不是抛异常）");
+        log.info("✅ unlock 不存在 key: 返回 false（非空指针/非异常）");
+    }
+
+    // ── Test 6: 已释放的锁再次 unlock → 返回 false（unlock 是一次性操作） ──
+
+    @Test
+    @Order(6)
+    void unlock_alreadyReleasedLock_shouldReturnFalse() {
+        String key = "double-unlock:" + UUID.randomUUID();
+        String value = UUID.randomUUID().toString();
+
+        assertTrue(Boolean.TRUE.equals(lockTool.lock(key, value)), "第一次 lock 成功");
+        assertTrue(Boolean.TRUE.equals(lockTool.unLock(key, value)), "第一次 unlock 成功");
+
+        // 锁已释放 → 行不存在 → 第二次 unlock 应 false
+        Boolean secondUnlock = lockTool.unLock(key, value);
+        assertFalse(Boolean.TRUE.equals(secondUnlock), "已释放的锁再次 unlock 应返回 false");
+        log.info("✅ unlock 已释放锁: 第二次返回 false（幂等 unlock 设计）");
     }
 }

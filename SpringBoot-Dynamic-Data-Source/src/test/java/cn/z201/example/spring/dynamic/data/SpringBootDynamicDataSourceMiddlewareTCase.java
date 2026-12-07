@@ -8,12 +8,14 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
+import cn.z201.example.spring.dynamic.data.factory.TenantDataFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,32 +27,24 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootDynamicDataSourceMiddlewareTCase extends BaseMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
     TenantInfoDao tenantInfoDao;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    TenantDataFactory tenantFactory;
 
     @BeforeEach
     void cleanup() {
-        jdbcTemplate.execute("DELETE FROM tenant_info");
+        tenantFactory.clear();
     }
 
     // ── Test 1: TenantInfo insert 单条 + selectById 回读 ──
@@ -121,5 +115,38 @@ public class SpringBootDynamicDataSourceMiddlewareTCase extends BaseMiddlewareTC
         tenantInfoDao.deleteById(found.getId());
         assertNull(tenantInfoDao.selectById(found.getId()), "deleteById 后 selectById 应返回 null");
         log.info("✅ TenantInfo eq 查询 + deleteById 闭环: OK");
+    }
+
+    // ── Test 4: selectById 不存在的 id → null ──
+
+    @Test
+    @Order(4)
+    void selectById_nonExistentId_shouldReturnNull() {
+        TenantInfo found = tenantInfoDao.selectById(999999L);
+        assertNull(found, "selectById(999999) 不存在应返回 null");
+        log.info("✅ selectById 不存在 id: 返回 null");
+    }
+
+    // ── Test 5: deleteById 不存在的 id → affected rows = 0 ──
+
+    @Test
+    @Order(5)
+    void deleteById_nonExistentId_shouldReturnZero() {
+        int affected = tenantInfoDao.deleteById(999999L);
+        assertEquals(0, affected, "deleteById(不存在) 影响行数应为 0");
+        log.info("✅ deleteById 不存在 id: affected=0");
+    }
+
+    // ── Test 6: updateById 不存在的 id → affected rows = 0 ──
+
+    @Test
+    @Order(6)
+    void updateById_nonExistentId_shouldReturnZero() {
+        TenantInfo update = new TenantInfo();
+        update.setId(999999L);
+        update.setTenantName("ghost-update");
+        int affected = tenantInfoDao.updateById(update);
+        assertEquals(0, affected, "updateById(不存在) 影响行数应为 0");
+        log.info("✅ updateById 不存在 id: affected=0");
     }
 }

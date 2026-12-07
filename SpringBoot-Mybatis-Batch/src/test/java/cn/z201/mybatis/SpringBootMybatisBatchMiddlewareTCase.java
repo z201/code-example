@@ -10,7 +10,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import cn.z201.example.test.support.BaseMiddlewareTCase;
+import cn.z201.example.test.support.Middleware;
+import cn.z201.mybatis.factory.BatchDataFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,22 +33,14 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SpringBootMybatisBatchMiddlewareTCase extends BaseMiddlewareTCase {
 
     /** 门禁：MySQL 可达性检测 */
     @BeforeAll
     static void gate() {
-        String host = System.getProperty("db.host", System.getenv().getOrDefault("MYSQL_HOST", "127.0.0.1"));
-        int port = Integer.parseInt(System.getProperty("db.port", "3306"));
-        log.info("🔒 门禁检测 DB 可达性: {}:{}", host, port);
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
-            log.info("✅ DB 可达，门禁通过");
-        } catch (Exception e) {
-            log.warn("⚠️  门禁跳过: DB 不可达 - {}", e.getMessage());
-            Assumptions.assumeFalse(true, "门禁跳过: MySQL 不可达 - " + e.getMessage());
-        }
+        verify(Middleware.MYSQL);
     }
 
     @Autowired
@@ -56,12 +50,16 @@ public class SpringBootMybatisBatchMiddlewareTCase extends BaseMiddlewareTCase {
     BatchDao batchDao;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    BatchDataFactory batchFactory;
 
-    /** 每个测试前清空表，避免前序污染 */
+    /**
+     * 每个测试前清空表，避免前序污染
+     * 用 factory.clear()（DELETE FROM）替代 truncate()（DDL 自动 commit），
+     * 配合 @Transactional 让异常路径能正确回滚
+     */
     @BeforeEach
     void setUp() {
-        tableDataDao.truncate();
+        batchFactory.clear();
     }
 
     private List<TableData> mockData(int size) {

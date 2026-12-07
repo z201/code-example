@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * @author z201.coding@gmail.com
  */
 @State(Scope.Thread)
-public class AdvancedBenchmarkTest {
+public class AdvancedBenchmark {
 
     @Param({"1000", "10000", "100000"})
     private int size;
@@ -105,7 +105,7 @@ public class AdvancedBenchmarkTest {
 
     public static void main(String[] args) throws RunnerException {
         Options opt = new OptionsBuilder()
-                .include(AdvancedBenchmarkTest.class.getSimpleName())
+                .include(AdvancedBenchmark.class.getSimpleName())
                 .forks(1)
                 .warmupIterations(3)
                 .measurementIterations(5)

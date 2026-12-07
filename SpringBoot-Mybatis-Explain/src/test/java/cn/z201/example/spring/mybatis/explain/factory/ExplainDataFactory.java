@@ -46,7 +46,17 @@ public class ExplainDataFactory {
 
     public void clear() {
         jdbcTemplate.execute("DELETE FROM account");
-        jdbcTemplate.execute("ALTER TABLE account AUTO_INCREMENT = 1");
+        try {
+            String product = jdbcTemplate.getDataSource()
+                .getConnection().getMetaData().getDatabaseProductName();
+            if (product.contains("MySQL")) {
+                jdbcTemplate.execute("ALTER TABLE account AUTO_INCREMENT = 1");
+            } else if (product.contains("PostgreSQL")) {
+                jdbcTemplate.execute("ALTER SEQUENCE account_id_seq RESTART WITH 1");
+            }
+        } catch (Exception e) {
+            // DB 无关化：不同 DB 自增机制不同，失败时 log 但不抛（DELETE 已完成）
+        }
     }
 
     public int count() {

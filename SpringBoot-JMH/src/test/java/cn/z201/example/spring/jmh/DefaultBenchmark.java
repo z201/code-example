@@ -14,7 +14,7 @@ import java.util.concurrent.*;
  * @author z201.coding@gmail.com
  */
 @State(Scope.Thread)
-public class BenchmarkTest {
+public class DefaultBenchmark {
 
     @Param({"100", "1000", "10000"})
     private int size;
@@ -108,7 +108,7 @@ public class BenchmarkTest {
 
     public static void main(String[] args) throws RunnerException {
         Options opt = new OptionsBuilder()
-                .include(BenchmarkTest.class.getSimpleName())
+                .include(DefaultBenchmark.class.getSimpleName())
                 .forks(1)
                 .warmupIterations(3)
                 .measurementIterations(5)

@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  **/
 @Slf4j
 @State(Scope.Benchmark)
-public class AppApplicationJMHUnitTest {
+public class MybatisBatchBenchmark {
 
     private final static Integer MEASUREMENT_ITERATIONS = 1;
 
@@ -69,7 +69,7 @@ public class AppApplicationJMHUnitTest {
     public void executeJmhRunner() throws RunnerException {
         Options opt = new OptionsBuilder()
                 // 设置类名正则表达式基准为搜索当前类
-                .include("\\." + AppApplicationJMHUnitTest.class.getSimpleName() + "\\.")
+                .include("\\." + MybatisBatchBenchmark.class.getSimpleName() + "\\.")
                 // 都是一些基本的参数，可以根据具体情况调整。一般比较重的东西可以进行大量的测试，放到服务器上运行。
                 .warmupIterations(WARMUP_ITERATIONS) // 多少次预热
                 .measurementIterations(MEASUREMENT_ITERATIONS) // 要做多少次测量m
