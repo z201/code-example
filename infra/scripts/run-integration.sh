@@ -29,6 +29,7 @@ INIT_DIR="${PROJECT_ROOT}/infra/middleware/mysql/init"
 INIT_DIR_PG="${PROJECT_ROOT}/infra/middleware/postgres/init"
 BASE_FILE="infra/compose/base.yaml"
 PROFILES_FILE="infra/config/module-profiles.yaml"
+DATABASES_FILE="infra/config/module-databases.yaml"
 CLUSTER_FILE="infra/config/cluster-scenarios.yaml"
 
 # ── 解析参数 ──
@@ -110,6 +111,26 @@ elif [ ${#PROFILES[@]} -eq 0 ]; then
   echo "⚠️  未指定 --module 或 --profile，默认起 all"
   PROFILES=(all)
 fi
+
+# ── Step 1.5: 读 module-databases.yaml → DB 标识符（共享给 MYSQL_DB + PG_DB） ──
+# 函数：resolve_db_identifier MODULE_NAME FALLBACK
+# 从 module-databases.yaml 中查找模块对应的 DB 标识符；找不到返回 FALLBACK
+resolve_db_identifier() {
+  local module="$1"
+  local fallback="$2"
+  grep -E "^[[:space:]]*${module}:" "${PROJECT_ROOT}/${DATABASES_FILE}" 2>/dev/null \
+    | head -1 | sed 's/.*:[[:space:]]*//' || echo "${fallback}"
+}
+
+# MYSQL_DB / PG_DB 共享同一标识符（文件名 → 两个 init 目录，DB 名 → 两个 RDBMS）
+MYSQL_DB="${MYSQL_DB:-}"
+PG_DB="${PG_DB:-}"
+if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
+  MYSQL_DB=$(resolve_db_identifier "${MODULE_NAME}" "springboot_distributed_lock_mysql")
+fi
+PG_DB="${PG_DB:-${MYSQL_DB}}"
+
+[ -n "${MODULE_NAME}" ] && echo "🗄️  DB identifier: ${MYSQL_DB} (shared by MySQL + PG)"
 
 # ── --db postgres → profile 内部替换（module-profiles.yaml 匹配完才替换） ──
 # mysql → postgres；all → postgres（纯 PG 场景）
@@ -268,23 +289,7 @@ if echo "${PROFILES[@]}" | grep -qE 'postgres'; then
   echo "▶ Step 2.5/5: PostgreSQL init SQL — 建库建表"
   PG_CNT=$(${COMPOSE} ps -q 2>/dev/null | xargs -I{} docker inspect --format='{{.Name}}' {} 2>/dev/null | grep -i postgres | head -1)
   if [ -n "${PG_CNT}" ]; then
-    # 决定数据库名（复用 MYSQL_DB 映射表，PG_DB 变量可覆盖）
-    PG_DB="${PG_DB:-${MYSQL_DB:-}}"
-    if [ -z "${PG_DB}" ] && [ -n "${MODULE_NAME}" ]; then
-      case "${MODULE_NAME}" in
-        SpringBoot-Distributed-Lock-Mysql)    PG_DB="springboot_distributed_lock_mysql" ;;
-        SpringBoot-Redis-Cache-Breakdown)     PG_DB="springboot_redis_cache_breakdown" ;;
-        SpringBoot-Dynamic-Data-Source)       PG_DB="springboot_dynamic_data_source" ;;
-        SpringBoot-Mybatis-Audit)             PG_DB="springboot_mybatis_audit" ;;
-        SpringBoot-Mybatis-Batch)              PG_DB="springboot_mybatis_batch" ;;
-        SpringBoot-Mybatis-Explain)            PG_DB="springboot_mybatis_explain" ;;
-        SpringBoot-Mybatis-Snowflake)          PG_DB="springboot_mybatis_snowflake" ;;
-        SpringBoot-Mysql-Redis)                PG_DB="springboot_mysql_redis" ;;
-        SpringBoot-Test-Mock)                  PG_DB="springboot_test_mock" ;;
-        SpringBoot-Transaction)                 PG_DB="springboot_transaction" ;;
-        *)                                     PG_DB="springboot_distributed_lock_mysql" ;;
-      esac
-    fi
+    # PG_DB 已在 Step 1.5 从 module-databases.yaml 解析（PG_DB 默认为空则用 MYSQL_DB）
     [ -n "${MODULE_NAME}" ] && echo "   🗄️  PG_DB=${PG_DB}"
 
     # CREATE DATABASE 独立于 SQL（PG init SQL 只建表，不含 CREATE DATABASE）
@@ -339,27 +344,8 @@ echo "────────────────────────�
 set +e
 cd "${PROJECT_ROOT}"
 
-# ── MYSQL_DB — 模块→数据库名映射（mysql + postgres 共用同一个映射表） ──
-MYSQL_DB="${MYSQL_DB:-}"
-PG_DB="${PG_DB:-}"
-if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
-  case "${MODULE_NAME}" in
-    SpringBoot-Distributed-Lock-Mysql)    MYSQL_DB="springboot_distributed_lock_mysql" ;;
-    SpringBoot-Redis-Cache-Breakdown)     MYSQL_DB="springboot_redis_cache_breakdown" ;;
-    SpringBoot-Dynamic-Data-Source)       MYSQL_DB="springboot_dynamic_data_source" ;;
-    SpringBoot-Mybatis-Audit)             MYSQL_DB="springboot_mybatis_audit" ;;
-    SpringBoot-Mybatis-Batch)             MYSQL_DB="springboot_mybatis_batch" ;;
-    SpringBoot-Mybatis-Explain)           MYSQL_DB="springboot_mybatis_explain" ;;
-    SpringBoot-Mybatis-Snowflake)         MYSQL_DB="springboot_mybatis_snowflake" ;;
-    SpringBoot-Mysql-Redis)               MYSQL_DB="springboot_mysql_redis" ;;
-    SpringBoot-Test-Mock)                 MYSQL_DB="springboot_test_mock" ;;
-    SpringBoot-Transaction)                MYSQL_DB="springboot_transaction" ;;
-    *)                                    MYSQL_DB="springboot_distributed_lock_mysql" ;;
-  esac
-fi
-# PG_DB 默认跟 MYSQL_DB 一样（两个路径共用 init SQL 文件名）
-PG_DB="${PG_DB:-${MYSQL_DB}}"
-
+# ── DB 标识符：Step 1.5 已从 module-databases.yaml 统一解析 ──
+# MYSQL_DB / PG_DB 此时已就绪，直接用
 [ -n "${MODULE_NAME}" ] && echo "🗄️  MYSQL_DB=${MYSQL_DB}  PG_DB=${PG_DB}"
 
 echo "🔧  MySQL: ${MYSQL_HOST_VALUE}:${MYSQL_PORT_VALUE}, DB=${MYSQL_DB}"

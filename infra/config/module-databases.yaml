@@ -1,0 +1,29 @@
+# 模块 → 数据库标识符映射表
+# run-integration.sh 通过 grep 读取此文件决定每个模块的 DB 名
+#
+# 标识符规则：完整模块名 kebab → snake_case，加 springboot_ 前缀
+#   SpringBoot-Transaction → springboot_transaction
+#   SpringBoot-Distributed-Lock-Mysql → springboot_distributed_lock_mysql
+#
+# 三统一：标识符同时作为 init SQL 文件名 + MySQL DB 名 + PG DB 名
+#   MySQL init: infra/middleware/mysql/init/{identifier}.sql
+#   PG init:    infra/middleware/postgres/init/{identifier}.sql
+#
+# 新增模块只改这一个文件，脚本无需改动
+# 找不到模块时脚本会 fallback 到 springboot_distributed_lock_mysql
+
+modules:
+
+  # ── MySQL only ──
+  SpringBoot-Distributed-Lock-Mysql: springboot_distributed_lock_mysql
+  SpringBoot-Mybatis-Audit:           springboot_mybatis_audit
+  SpringBoot-Mybatis-Batch:            springboot_mybatis_batch
+  SpringBoot-Mybatis-Explain:          springboot_mybatis_explain
+  SpringBoot-Mybatis-Snowflake:        springboot_mybatis_snowflake
+  SpringBoot-Transaction:              springboot_transaction
+
+  # ── MySQL + Redis ──
+  SpringBoot-Dynamic-Data-Source:      springboot_dynamic_data_source
+  SpringBoot-Mysql-Redis:              springboot_mysql_redis
+  SpringBoot-Redis-Cache-Breakdown:    springboot_redis_cache_breakdown
+  SpringBoot-Test-Mock:                springboot_test_mock
