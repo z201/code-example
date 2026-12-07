@@ -14,14 +14,20 @@
 code-java-example/
 ├── pom.xml                       # 父 POM，统一版本管理
 ├── Bom/pom.xml                   # BOM 依赖管理（Spring Boot/Cloud/MyBatis 等）
+├── Test-Support/pom.xml          # 🆕 测试基础设施（普通 jar，5 个跨模块基类）
 ├── Java-*/ (4个)                 # Java 基础工具模块
 ├── Spring-*/ (3个)               # Spring 核心示例
 ├── SpringBoot-*/ (26个)          # Spring Boot 应用模块
-├── infra/                        # 🆕 统一基础设施（Phase 4 Config as Environment）
+├── infra/                        # 🆕 统一基础设施（Config as Environment + YAML 驱动）
 │   ├── compose/                  #   骨架层（base + cluster override，全 ${VAR}）
 │   ├── override/                 #   场景差异化层（dev/test/staging 安全规格）
-│   ├── middleware/                #   中间件配置归档（my.cnf / redis.conf / jaas.conf）
-│   ├── config/                    #   环境变量契约 + module-profiles.yaml
+│   ├── middleware/                #   中间件配置归档 + init SQL
+│   │   ├── mysql/init/           #     10 份 MySQL init SQL（按模块拆分）
+│   │   └── postgres/init/        #     10 份 PostgreSQL init SQL（与 MySQL 同名）
+│   ├── config/                    #   环境变量契约 + 3 份 YAML 映射
+│   │   ├── module-profiles.yaml      #   模块 → compose profiles（起哪些中间件）
+│   │   ├── module-databases.yaml     # 🆕 模块 → DB 标识符（run-integration.sh 唯一真相源）
+│   │   └── cluster-scenarios.yaml    #   各场景资源规格
 │   └── scripts/                   #   run-integration.sh + watch-stacks.sh
 └── docs/                          # 调研报告 + 规范文档
 ```
@@ -33,6 +39,7 @@ code-java-example/
 |-----------|------|----------|
 | Redis | 6.2.17 | 分布式缓存、布隆过滤器、延迟队列、地理位置服务 |
 | MySQL | 8.0.23 | 关系型数据库，支持动态数据源、审计、批处理等功能 |
+| **PostgreSQL** | **16** | **双数据库验证：所有依赖 MySQL 的模块通过 run-integration.sh `--db postgres` 切换零改动运行** |
 
 ### 分布式协调
 | 中间件名称 | 版本 | 用途说明 |
@@ -45,7 +52,9 @@ code-java-example/
 ### Java 基础工具模块
 | 模块名称 | 主要功能 | 核心依赖 |
 |---------|---------|----------|
-| Java-Jmh-Snowflake | 雪花算法性能测试（JMH） | jmh-core |
+| Bom | BOM 依赖版本统一管理（Spring Boot/MyBatis Plus/SnakeYAML 等） | spring-boot-dependencies |
+| Test-Support | 🆕 跨模块测试基础设施（5 个 MiddlewareTCase/ContainerTCase 基类） | spring-boot-starter-test + lombok |
+| Java-Jmh-snowflake | 雪花算法性能测试（JMH） | jmh-core |
 | Java-Junit | JUnit 5 单元测试特性演示 | junit-jupiter |
 | Java-Netty-Learning | Netty 基础学习 | netty-all |
 | Java-Selenium-Tool | Selenium WebDriver 工具封装 | selenium-java |
@@ -85,6 +94,7 @@ code-java-example/
 | SpringBoot-Redisson | Redisson 分布式锁客户端 | redisson |
 | SpringBoot-Scheduling-Tasks | Spring 定时任务 | spring-boot-starter-web |
 | SpringBoot-Test-Mock | 单元测试与 Mock 示例 | spring-boot-starter-test |
+| **SpringBoot-Transaction** | **@Transactional 传播行为演示（REQUIRED/REQUIRES_NEW/NESTED/NOT_SUPPORTED/rollbackFor/自调用陷阱）** | **spring-boot-starter-jdbc + mybatis-plus-boot-starter** |
 | SpringBoot-WebClient | WebClient 响应式客户端 | spring-boot-starter-webflux |
 
 ## Docker Compose 基础设施
@@ -97,9 +107,19 @@ code-java-example/
 |------|------|------|
 | `infra/compose/` | **骨架层** | 只有服务结构，所有值走 `${VAR}`；4 个文件（base + 3 cluster override） |
 | `infra/override/` | **场景层** | 三场景差异化安全规格；dev（宽松）/ test（中等）/ staging（严格） |
-| `infra/middleware/` | **中间件配置层** | my.cnf / redis.conf / sentinel.conf / zoo.conf / jaas.conf |
-| `infra/config/` | **环境变量层** | `.env.example`（提交 Git）+ `.env` / `.env.staging`（.gitignore） |
-| `infra/scripts/` | **SOP 层** | `run-integration.sh` 零硬编码，全部从 `.env` 读 |
+| `infra/middleware/` | **中间件配置层** | my.cnf / redis.conf / sentinel.conf / zoo.conf / jaas.conf + init SQL 子目录 |
+| `infra/config/` | **YAML 映射层 + 环境变量** | `.env.example`（提交 Git）+ `.env` / `.env.staging`（.gitignore）+ 3 份 YAML（见下） |
+| `infra/scripts/` | **SOP 层** | `run-integration.sh` YAML 驱动，全链路零硬编码（见下） |
+
+### 三份 YAML 映射（run-integration.sh 唯一真相源）
+
+| 文件 | 行格式 | 用途 |
+|------|--------|------|
+| `module-profiles.yaml` | `ModuleName:\n  - profile1\n  - profile2` | 模块 → 起哪些中间件（compose profiles） |
+| `module-databases.yaml` | `ModuleName: db_identifier` | 🆕 模块 → DB 标识符（init SQL 文件名 + MySQL DB 名 + PG DB 名三统一） |
+| `cluster-scenarios.yaml` | 三层嵌套 | dev/test/staging 各场景的 resources / cap_drop / healthcheck 规格 |
+
+**run-integration.sh 执行链**：Step 1 `module-profiles.yaml` 匹配 → Step 1.5 `module-databases.yaml` 解析 DB 标识符 → Step 2 init SQL（MySQL `CREATE DATABASE` + PG 提前建库） → Step 3 Maven 跑测试。新模块接入 **YAML 加 2 行**，脚本零改动。
 
 ### 三场景安全规格矩阵
 
@@ -126,6 +146,33 @@ code-java-example/
 ZK 集群三节点（zk1 / zk2 / zk3）的 healthcheck **全部在 zk-cluster.yaml 里自己定义**，override/test.yaml 里的 `zookeeper:` 匹配不到 cluster 新增的 `zookeeper2/3`（Compose 按服务名精确匹配）。
 
 ZK 集群启动顺序：zk1 → zk2（等 zk1 healthy）→ zk3（等 zk1 + zk2 都 healthy，quorum 已形成）。
+
+### init SQL 命名规则（三统一）
+
+10 个依赖 MySQL 的模块各有一份 init SQL，**MySQL 和 PostgreSQL 两个目录同名**，标识符同时作为：
+
+1. init SQL 文件名
+2. MySQL `CREATE DATABASE` 库名
+3. PostgreSQL `CREATE DATABASE` 库名（由 run-integration.sh 提前创建）
+
+**标识符派生规则**：取完整模块名，kebab-case 转 snake_case，加 `springboot_` 前缀。
+
+| 模块名 | 标识符 | MySQL init | PG init |
+|--------|--------|------------|---------|
+| SpringBoot-Transaction | `springboot_transaction` | ✅ | ✅ |
+| SpringBoot-Mybatis-Audit | `springboot_mybatis_audit` | ✅ | ✅ |
+| SpringBoot-Mybatis-Batch | `springboot_mybatis_batch` | ✅ | ✅ |
+| SpringBoot-Mybatis-Explain | `springboot_mybatis_explain` | ✅ | ✅ |
+| SpringBoot-Mybatis-Snowflake | `springboot_mybatis_snowflake` | ✅ | ✅ |
+| SpringBoot-Distributed-Lock-Mysql | `springboot_distributed_lock_mysql` | ✅ | ✅ |
+| SpringBoot-Dynamic-Data-Source | `springboot_dynamic_data_source` | ✅ | ✅ |
+| SpringBoot-Mysql-Redis | `springboot_mysql_redis` | ✅ | ✅ |
+| SpringBoot-Redis-Cache-Breakdown | `springboot_redis_cache_breakdown` | ✅ | ✅ |
+| SpringBoot-Test-Mock | `springboot_test_mock` | ✅ | ✅ |
+
+**双向反推**：
+- DB 名 `springboot_mybatis_batch` → 去掉 `springboot_` 前缀，snake→kebab → `SpringBoot-Mybatis-Batch`
+- 模块 `SpringBoot-New-Module` → kebab→snake + 前缀 → `springboot_new_module`
 
 ---
 
@@ -242,6 +289,15 @@ mvn spring-boot:run -Pdev
 本项目采用 Apache License 2.0 许可证，详见 [LICENSE](LICENSE) 文件。
 
 ## 版本历史
+
+### 1.1.2 (2026-12-08)
+- 🗄️ **DB 命名三统一重构**：所有模块 DB 标识符改为完整模块名 kebab→snake + `springboot_` 前缀，init SQL 文件名与 MySQL/PostgreSQL 双端 DB 名完全一致，**DB 名可直接反推所属模块**（20 个文件 git mv + 13 个 application.yml JDBC URL 同步）
+- 🔧 **run-integration.sh YAML 驱动**：两处 22 行硬编码 case 块抽离为 `infra/config/module-databases.yaml`（10 行 flat key:value），新模块接入 YAML 加一行脚本零改动
+- 🏗️ **SpringBoot-Transaction 新模块**：`@Transactional` 传播行为演示（REQUIRED/REQUIRES_NEW/NESTED/NOT_SUPPORTED/rollbackFor/自调用陷阱），MySQL + PostgreSQL 双端 7/7 PASS
+- 🧱 **Test-Support 独立模块**：跨模块 5 个测试基类（BaseMiddlewareTCase/BaseContainerTCase 等）从 test-jar 重构为普通 jar，消除 27 个消费方的 10+ 个无关传递依赖
+- 🧪 **v1.3 测试命名规范 + Phase C 闭环**：L1~L4 测试类按 `*UnitTest.java / *ContainerTCase.java / *MiddlewareTCase.java` 统一命名；所有 MySQL/PG 模块补齐 L3 边界与异常用例；`@Transactional` 全覆盖 + Data Factory 清理集成交互
+- 🔐 **安全升级**：SnakeYAML 1.30 → 1.33（CVE-2022-1471）；Guava 31.1 → 33.7.2-jre；PostgreSQL JDBC 42.7.8 → 42.7.12；jsoup 1.15.3 → 1.23.2（JDK 8 兼容约束下）
+- 🗃️ **双数据库适配**：run-integration.sh 新增 `--db mysql|postgres` 参数，MySQL 与 PostgreSQL 共用同一套 YAML 映射表，测试用例零改动双端运行
 
 ### 1.1.1 (2026-12-07)
 - 🐛 **修复 Zookeeper healthcheck 永远超时**（三层根因）
