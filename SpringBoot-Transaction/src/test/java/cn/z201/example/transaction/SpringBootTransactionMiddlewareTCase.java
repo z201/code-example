@@ -11,7 +11,10 @@ import cn.z201.example.transaction.service.TradeOrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Slf4j
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-// 默认 MethodOrderer.MethodName 按方法名字典序执行 — test01→test07 自然顺序
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)  // @Order 注解决定执行顺序
 public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
 
     /** 显式 Logger — 绕过父类 AbstractMiddlewareHealthCheck 的 private log 冲突 */
@@ -74,8 +77,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    
-    void test01_requiredWithRequiresNew_normalCommit() {
+    @Order(1)
+    void requiredWithRequiresNew_success() {
         TradeOrder order = tradeOrderService.createOrderWithRequiresNewItems(
                 "ORD-REQ-001", new BigDecimal("99.99"),
                 "iPhone 15", 1, new BigDecimal("99.99"));
@@ -91,7 +94,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test02_requiredOuterRollback_notSupportedItemSurvives() {
+    @Order(2)
+    void requiredRollback_notSupportedSurvives() {
         transactionTemplate.execute((status) -> {
             TradeOrder order = tradeOrderService.createOrder("ORD-REQ-FAIL", new BigDecimal("50.00"));
             assertTrue(order.getId() > 0);
@@ -118,7 +122,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test03_nestedSavepointRollback_orderSurvives() {
+    @Order(3)
+    void nested_savepointRollback() {
         TradeOrder order = tradeOrderService.createOrderWithNestedItems(
                 "ORD-NESTED-001", new BigDecimal("100.00"),
                 "MacBook", 1, new BigDecimal("100.00"),
@@ -138,7 +143,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test04_rollbackForCheckedException_shouldRollback() {
+    @Order(4)
+    void rollbackFor_checkedExceptionRollback() {
         assertThrows(Exception.class, () -> {
             tradeOrderService.createOrderWithCheckedExceptionRollback("ORD-ROLLBACK-001");
         }, "应抛 checked exception");
@@ -156,7 +162,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test05_requiresNew_failingInnerOuterSurvives() {
+    @Order(5)
+    void requiresNew_innerFail_outerSurvives() {
         // 编程式 TransactionTemplate 模拟 REQUIRES_NEW 内部异常
         // 外层 REQUIRED 事务 + 内部 REQUIRES_NEW 抛异常
         try {
@@ -201,7 +208,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test06_selfInvocation_transactionalIgnored() {
+    @Order(6)
+    void selfInvocation_proxyBypass() {
         long before = transactionFactory.countOrder();
         tradeOrderService.outerMethod_selfInvocation();
         long after = transactionFactory.countOrder();
@@ -215,7 +223,8 @@ public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
     // ════════════════════════════════════════════════════════════════════
 
     @Test
-    void test07_emptyTableSelect_shouldReturnEmptyList() {
+    @Order(7)
+    void emptyTable_selectReturnsEmpty() {
         assertEquals(0, tradeOrderDao.selectList(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>()).size());
         assertEquals(0, orderItemDao.selectList(
