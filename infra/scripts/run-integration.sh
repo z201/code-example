@@ -285,7 +285,6 @@ if echo "${PROFILES[@]}" | grep -qE 'postgres'; then
         *)                                     PG_DB="springboot_distributed_lock_mysql" ;;
       esac
     fi
-    PG_DB=""
     [ -n "${MODULE_NAME}" ] && echo "   🗄️  PG_DB=${PG_DB}"
 
     # CREATE DATABASE 独立于 SQL（PG init SQL 只建表，不含 CREATE DATABASE）
@@ -358,7 +357,6 @@ if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
     *)                                    MYSQL_DB="springboot_distributed_lock_mysql" ;;
   esac
 fi
-MYSQL_DB=""
 # PG_DB 默认跟 MYSQL_DB 一样（两个路径共用 init SQL 文件名）
 PG_DB="${PG_DB:-${MYSQL_DB}}"
 
