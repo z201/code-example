@@ -8,8 +8,8 @@
 --
 -- 执行方式：
 --   1. Spring Boot 启动时自动执行（spring.datasource.schema 配置）
---   2. 手动：mysql -u root example_transaction < schema.sql
---   3. 手动：psql example_transaction < schema.sql
+--   2. 手动：mysql -u root transaction < schema.sql
+--   3. 手动：psql transaction < schema.sql
 -- ============================================================
 
 -- ── 清理已存在的表（防止重复执行报错） ──

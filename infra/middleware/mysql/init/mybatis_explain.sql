@@ -1,5 +1,5 @@
 -- auto-split from mysql-init-all.sql
--- module db: docker_mybatis_explain
+-- module db: mybatis_explain
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 

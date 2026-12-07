@@ -1,5 +1,5 @@
 -- auto-split from mysql-init-all.sql
--- module db: docker_dynamic_data
+-- module db: dynamic_data_source
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 

@@ -279,9 +279,9 @@ if echo "${PROFILES[@]}" | grep -qE 'postgres'; then
         SpringBoot-Mybatis-Batch)              PG_DB="mybatis_batch" ;;
         SpringBoot-Mybatis-Explain)            PG_DB="mybatis_explain" ;;
         SpringBoot-Mybatis-Snowflake)          PG_DB="mybatis_snowflake" ;;
-        SpringBoot-Mysql-Redis)                PG_DB="docker_mysql_redis" ;;
-        SpringBoot-Test-Mock)                  PG_DB="spring_test_mock" ;;
-        SpringBoot-Transaction)                 PG_DB="example_transaction" ;;
+        SpringBoot-Mysql-Redis)                PG_DB="mysql_redis" ;;
+        SpringBoot-Test-Mock)                  PG_DB="test_mock" ;;
+        SpringBoot-Transaction)                 PG_DB="transaction" ;;
         *)                                     PG_DB="distributed_lock_mysql" ;;
       esac
     fi
@@ -352,9 +352,9 @@ if [ -z "${MYSQL_DB}" ] && [ -n "${MODULE_NAME}" ]; then
     SpringBoot-Mybatis-Batch)             MYSQL_DB="mybatis_batch" ;;
     SpringBoot-Mybatis-Explain)           MYSQL_DB="mybatis_explain" ;;
     SpringBoot-Mybatis-Snowflake)         MYSQL_DB="mybatis_snowflake" ;;
-    SpringBoot-Mysql-Redis)               MYSQL_DB="docker_mysql_redis" ;;
-    SpringBoot-Test-Mock)                 MYSQL_DB="spring_test_mock" ;;
-    SpringBoot-Transaction)                MYSQL_DB="example_transaction" ;;
+    SpringBoot-Mysql-Redis)               MYSQL_DB="mysql_redis" ;;
+    SpringBoot-Test-Mock)                 MYSQL_DB="test_mock" ;;
+    SpringBoot-Transaction)                MYSQL_DB="transaction" ;;
     *)                                    MYSQL_DB="distributed_lock_mysql" ;;
   esac
 fi
