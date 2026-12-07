@@ -5,6 +5,8 @@ import cn.z201.example.spring.webclient.UserVo;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +26,11 @@ public class SpringBootWebClientContainerTCase {
 
     @Autowired
     private WebTestClient webTestClient;
+
+    @Test
+    public void contextLoads_webTestClientExists() {
+        assertNotNull(webTestClient, "WebTestClient 应被 @AutoConfigureWebTestClient 自动装配");
+    }
 
     @Test
     public void get() {
