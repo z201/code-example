@@ -236,6 +236,20 @@ fi
 
 COMPOSE="docker compose${PROFILE_ARGS} ${COMPOSE_FILES} -p ${PROJECT_NAME}"
 
+# ── trap EXIT: 异常退出自动清栈（防止 SSH 断连/kill 留下 example-test-* 痕迹） ──
+#   正常退出 Step 5 会设置 SKIP_CLEANUP=true，trap 检测到后跳过
+#   exit code != 0 才触发（Step 2 超时手动 exit 1 也会触发清理）
+SKIP_CLEANUP=false
+trap '
+  EXIT_CODE=$?
+  if [ "${SKIP_CLEANUP}" != "true" ] && [ -n "${PROJECT_NAME}" ]; then
+    echo ""
+    echo "🧨  trap EXIT (code=${EXIT_CODE}) — 自动清栈 ${PROJECT_NAME}"
+    ${COMPOSE} down -v 2>/dev/null || true
+  fi
+  exit ${EXIT_CODE}
+' EXIT
+
 echo "═══════════════════════════════════════════════════════════════════"
 echo "  🚀  code-example 集成测试 SOP"
 echo "  PROJECT_NAME: ${PROJECT_NAME}"
@@ -467,6 +481,9 @@ fi
 echo ""
 echo "▶ Step 5/5: 销毁栈 (reports 已收集)"
 ${COMPOSE} down -v 2>&1 | tail -5
+
+# 告诉 trap EXIT 不要再清（Step 5 已完成，避免重复 compose down）
+SKIP_CLEANUP=true
 
 # 汇总
 echo ""
