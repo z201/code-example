@@ -1,8 +1,9 @@
 # 测试规范
 
 > **状态**：正式规范，Git 追踪
-> **版本**：v2.1（v2.0 瘦身——剥离项目具体内容到实践文档，保持规范纯理论）
-> **关联实践**：`.workspace/TESTING_PRACTICE.md`（code-example 专属落地快照，含项目具体风险矩阵、禁止事项、环境隔离实现）
+> **版本**：v3.0（v2.1 继续瘦身——剥离所有具体技术栈 API 和工具命令，保持纯理论）
+> **适用范围**：所有后端项目（不限语言/框架）
+> **关联实践**：`.workspace/TESTING_PRACTICE.md`（code-example 专属落地，含 Spring Boot / Maven / Docker 具体参数和 API）
 
 ---
 
@@ -21,7 +22,7 @@
 
 ## §0 理论基础
 
-> 本章集中记录行业公认的测试工程化原则，每条来自公开文献或 Google / Meta / ThoughtWorks 等公司的工程实践。规范正文（§1–§8）的每条规则都能在本章找到依据。
+> 本章集中记录行业公认的测试工程化原则，每条来自公开文献或 Google / Meta / ThoughtWorks 等公司的工程实践。规范正文（§1–§7）的每条规则都能在本章找到依据。
 
 ### 0.1 测试金字塔（Mike Cohn / Martin Fowler）
 
@@ -117,7 +118,7 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 |------|------|
 | **Google** | 自动检测（同代码跑 3 次不一致就标记 flaky）→ 自动隔离（从主 CI 挪到 quarantined 队列，继续跑但不阻断合并，记录 owner）→ 强制修复（每周 flaky 超过阈值拉进专项迭代；还搞过公司级 Flaky Test Fixit Week） |
 | **Meta** | 在 Google 基础上加 Presubmit Rescue——ML 模型在 CI 失败瞬间预测"这个失败是 flaky 还是真回归"，只对疑似 flaky 的执行重跑，节省 CI 资源 |
-| **Twitter（教训）** | 2014 年一度把所有 flaky 都改成 `@Ignore`，半年后"被忽略的测试"成了回归盲区，后来不得不清理整个 `@Ignore` 列表、逐个修复根因 |
+| **Twitter（教训）** | 2014 年一度把所有 flaky 都改成 Ignore，半年后"被忽略的测试"成了回归盲区，后来不得不清理整个 Ignore 列表、逐个修复根因 |
 
 ---
 
@@ -125,15 +126,15 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 
 ### 1.1 五层模型
 
-| 层次 | 核心职责 | 执行速度 | 环境依赖 | 典型命名 | 理论依据 |
-|------|----------|----------|----------|----------|----------|
-| **L1 单元** | 核心逻辑、边界计算、纯方法行为 | 毫秒级 | 零 | `*UnitTest.java` | 金字塔底座，占 60–70% |
-| **L2 集成（无中间件）** | Spring Context 装配、切面 weaving、Bean 协作 | 秒级 | 仅 Spring 容器 | `*IntegrationTCase.java` | 金字塔中间层 |
-| **L3 集成（有中间件）** | MySQL/Redis/ZK 真连、事务、分布式锁 | 秒级 | 真中间件 | `*IntegrationTCase.java` | 金字塔中间层，L2 的加强版 |
-| **L4 静态审计** | 硬编码密码、AspectJ pointcut、依赖漏洞 | 毫秒级 | 零 | `*AuditTest.java` | 纯防御性，零执行成本 |
-| **L0 性能基准** | TPS、P95、容量上限 | 分钟级 | 视场景 | `*Benchmark*.java` | 非功能测试，独立生命周期 |
+| 层次 | 核心职责 | 执行速度 | 环境依赖 | 理论依据 |
+|------|----------|----------|----------|----------|
+| **L1 单元** | 核心逻辑、边界计算、纯方法行为 | 毫秒级 | 零 | 金字塔底座，占 60–70% |
+| **L2 集成（无中间件）** | 容器装配、横切逻辑（切面/拦截器）、组件协作 | 秒级 | 仅容器运行时 | 金字塔中间层 |
+| **L3 集成（有中间件）** | 数据库/消息队列/缓存真连、事务、分布式锁 | 秒级 | 真中间件 | 金字塔中间层，L2 的加强版 |
+| **L4 静态审计** | 硬编码敏感值、横切逻辑 pointcut 存在性、依赖漏洞 | 毫秒级 | 零 | 纯防御性，零执行成本 |
+| **L0 性能基准** | TPS、P95、容量上限 | 分钟级 | 视场景 | 非功能测试，独立生命周期 |
 
-> L2 和 L3 可以同名（如都叫 `IntegrationTCase`），但执行方式必须明确区分——L2 本地就能跑，L3 必须起中间件栈。项目在规范实施时要为每一层的执行方式建立约定。
+> L2 和 L3 可以同名（如都叫 IntegrationTCase），但执行方式必须明确区分——L2 本地就能跑，L3 必须起中间件栈。项目在规范实施时要为每一层的执行方式建立约定（见实践文档）。
 
 ### 1.2 新增代码的测试选择决策树
 
@@ -143,9 +144,9 @@ flowchart TD
     B -->|是| L1[L1 单元测试 Mock 依赖 覆盖正常/边界/异常]
     B -->|否| C{有外部依赖？DB/MQ/HTTP}
     C -->|是| L3[L3 集成测试 真连中间件]
-    C -->|否| D{有 Spring 容器？Component/Aspect}
-    D -->|是| L2[L2 集成测试 SpringBootTest 切面断言]
-    D -->|否| E{Controller 端点？}
+    C -->|否| D{有容器横切逻辑？切面/拦截器}
+    D -->|是| L2[L2 集成测试 容器启动 横切断言]
+    D -->|否| E{对外服务端点？}
     E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径]
     E -->|否| L1_2[L1 UnitTest 即可]
 ```
@@ -157,20 +158,20 @@ flowchart TD
 | 层次 | 强制覆盖 | 禁止遗漏 |
 |------|----------|----------|
 | **L1 单元** | 主路径 + 边界条件（空值、极值、超长、并发）+ 至少一个异常路径 | 只测 happy path |
-| **L2 集成** | Spring Context 启动 + Controller/Service 主路径 + 异常路径 + 切面触发断言（如有 @Aspect） | Mock 掉 @Aspect 或 @Component |
-| **L3 集成** | 主路径 + 边界 + 异常 + **权限**（未登录/越权/数据权限）+ 并发竞争（如有） | 硬编码中间件端口 |
-| **L4 静态** | 硬编码密码扫描 + AspectJ pointcut 存在性校验 + 依赖漏洞扫描 | 正则表达式必须覆盖全部源码 |
+| **L2 集成** | 容器启动 + 主路径 + 异常路径 + 横切逻辑触发断言（如有） | Mock 掉横切组件或业务组件 |
+| **L3 集成** | 主路径 + 边界 + 异常 + **权限**（未登录/越权/数据权限）+ 并发竞争（如有） | 硬编码中间件地址和端口 |
+| **L4 静态** | 硬编码敏感值扫描 + 横切 pointcut 存在性校验 + 依赖漏洞扫描 | 正则必须覆盖全部源码 |
 | **L0 性能** | 基线 + 容量 + 峰值三类分开设计 | 只有平均响应时间没有瓶颈定位 |
 
 ### 1.4 三层配置职责边界（环境隔离通用原则）
 
 ```mermaid
 flowchart LR
-    A[通用配置 连接池/超时/序列化 不写 host/port] --> B[dev-local 环境特定参数]
+    A[通用配置 连接池/超时/序列化 不写中间件地址] --> B[dev-local 环境特定参数]
     A --> C[test 环境空配置 不写地址]
     C --> D[测试 runner 动态注入 优先级最高]
     D --> E[远程临时栈]
-    D --> F[本地 CI / Testcontainers]
+    D --> F[本地 CI / 容器化 fixture]
     D --> G[准生产环境]
 ```
 
@@ -187,34 +188,36 @@ flowchart LR
 
 | 场景 | 允许 | 禁止 | 原因 |
 |------|------|------|------|
-| L1 UnitTest 测 Service | `@Mock Dao` + `Mockito.when()` | `@MockBean Dao` | 不需要 Spring 容器，Mock 足够快 |
-| L2 IntegrationTCase 测 Controller | `@SpringBootTest` + MockMvc | `@MockBean MyAspect` | 切面临时被替换 → 永远不会 weaving → 假绿 |
-| L2 IntegrationTCase 测 Bean 协作 | 真 Bean | `@MockBean MyComponent` | 业务逻辑被替换 → 不验证真实协作关系 |
-| L3 IntegrationTCase 测 SQL | 真连数据库 | `@MockBean Dao` | 不验证 SQL 正确性、事务行为、方言兼容性 |
-| 外部 HTTP 依赖 | `@MockBean FeignClient` 或 WireMock | — | 不引入网络不确定性 |
-| 异步消息 | `@MockBean MessagePublisher` 或 embedded broker | — | 除非专门测消息队列集成 |
+| L1 UnitTest 测 Service | 手动 Mock / 框架 Mock 对象 | 容器级 Mock | 不需要容器，Mock 足够快 |
+| L2 集成测 Controller/Handler | 容器启动 + 真实 Bean | 容器级 Mock 掉横切组件 | 横切组件（切面/拦截器）被替换 → 永远不会触发 → 假绿 |
+| L2 集成测 Bean 协作 | 真 Bean | 容器级 Mock 业务组件 | 业务逻辑被替换 → 不验证真实协作关系 |
+| L3 集成测 SQL/事务 | 真连中间件 | Mock 数据访问层 | 不验证 SQL 正确性、事务行为、方言兼容性 |
+| 外部 HTTP 依赖 | HTTP Mock 服务 | — | 不引入网络不确定性 |
+| 异步消息 | Mock 消息发送 / embedded broker | — | 除非专门测消息队列集成 |
 
-### 2.2 切面触发断言三层加固（通用模式）
+> **技术栈具体 Mock API（如 Spring Boot 的容器级 Mock 注解、Mockito 的 Mock 注解、WireMock/Mountebank 的用法）** 见实践文档 §8。
 
-> @Aspect 切面是最容易被静默跳过的组件——单元测试 `new Bean()` 不触发 weaving，IntegrationTCase 如果 Mock 了切面类也跳过。
+### 2.2 横切逻辑触发断言三层加固（通用模式）
+
+> 横切逻辑（切面/拦截器/过滤器）是最容易被静默跳过的组件——单元测试直接 new 对象不触发 weaving，IntegrationTCase 如果 Mock 了横切类也跳过。
 
 ```mermaid
 flowchart TB
-    subgraph Layer1["Layer 1 静态审计 CI 自动跑 零成本"]
-        A[Aspect pointcut 静态审计测试 正则提取包路径] --> B{目标包存在？}
-        B -->|否| FAIL[CI FAILURE 定位切面]
+    subgraph Layer1["Layer 1 静态扫描 CI 自动跑 零成本"]
+        A[横切 pointcut 静态审计 正则提取包路径] --> B{目标包存在？}
+        B -->|否| FAIL[CI FAILURE 定位横切类]
         B -->|是| PASS[通过]
     end
 
     subgraph Layer2["Layer 2 可观测计数器 运行时"]
-        C["每个 Aspect 加 AtomicInteger INTERCEPT_COUNT"] --> D["around()/before() increment"]
+        C["每个横切类加计数器字段"] --> D["横切入口 increment"]
     end
 
     subgraph Layer3["Layer 3 IntegrationTCase 断言"]
-        E[BeforeEach reset] --> F[调用 Controller Bean / MockMvc]
+        E[测试前 reset] --> F[调用 Controller Bean / HTTP 请求]
         F --> G{"assertTrue COUNT >= 1"}
-        G -->|切面被 weaving| PASS2[测试通过]
-        G -->|切面没生效| FAIL2[测试失败 暴露静默失效]
+        G -->|横切被触发| PASS2[测试通过]
+        G -->|横切没生效| FAIL2[测试失败 暴露静默失效]
     end
 
     Layer1 -.->|静态兜底| Layer2
@@ -222,9 +225,11 @@ flowchart TB
 ```
 
 **落地模板**：
-1. 静态审计测试：扫描所有 `@Aspect` 类的 execution/@annotation 表达式，验证包路径在源码中真实存在（可命名为 `*AspectPointcutAuditTest*`）
-2. 每个 `@Aspect` 加 `public static final AtomicInteger INTERCEPT_COUNT`，在 around/before/after 入口 increment
-3. 每个 IntegrationTCase 加 `@BeforeEach reset INTERCEPT_COUNT` + `assertTrue(INTERCEPT_COUNT.get() >= 1)`
+1. 静态审计测试：扫描所有横切类的 pointcut 表达式，验证包路径在源码中真实存在
+2. 每个横切类加计数器字段（如 Java 的 `AtomicInteger INTERCEPT_COUNT`），在入口 increment
+3. 每个 IntegrationTCase 加 reset + 断言
+
+> **技术栈具体实现（如 Spring AOP 的 @Aspect / INTERCEPT_COUNT / JUnit 5 @BeforeEach）** 见实践文档 §7。
 
 ---
 
@@ -258,12 +263,11 @@ flowchart TB
 
 | 禁止 | 原因 | 替代方案 |
 |------|------|----------|
-| UnitTest 用 `new MyAspect()` 验证切面 | @Aspect 不 weaving → 切面逻辑永远不执行 → 假绿 | 放到 L2/L3，用 INTERCEPT_COUNT 断言 |
-| IntegrationTCase 用 `@MockBean` Mock `@Aspect` / `@Component` | 业务逻辑被替换 → 不验证真实协作 → 假绿 | 不要 Mock 切面和业务组件 |
+| UnitTest 用 `new MyAspect()` 验证切面 | 横切逻辑不 weaving → 永远不执行 → 假绿 | 放到 L2/L3，用计数器断言 |
+| IntegrationTCase 容器级 Mock 横切/业务组件 | 业务逻辑被替换 → 不验证真实协作 → 假绿 | 不要 Mock 横切和业务组件 |
 | 只测 happy path 的 IntegrationTCase | 等于没测 | 主路径 + 边界 + 异常三条路径必须覆盖 |
 | 注释掉测试来让构建通过 | 训练团队习惯性跳过 → 门禁形同虚设 | 发现 flaky → 记录 issue → 限期修复 |
-| IntegrationTCase 硬编码中间件端口 | 环境切换时全部失效 | 从动态注入层（-D 参数 / 环境变量 / CI 配置）读取 |
-| IntegrationTCase 硬编码中间件密码 | 生产环境切换时全部失效 + 安全风险 | 用 `${ENV_VAR:default}` 占位符 |
+| IntegrationTCase 硬编码中间件地址/端口/密码 | 环境切换时全部失效 + 安全风险 | 从动态注入层（环境变量 / CI 配置）读取 |
 
 > **项目具体发现的坑（含代码示例）** 见实践文档 §7。
 
@@ -276,9 +280,9 @@ flowchart TB
 ```mermaid
 flowchart LR
     subgraph "测试 runner 启动"
-        A[隔离的 COMPOSE_PROJECT_NAME 前缀] --> B[按需启动中间件栈]
+        A[隔离的项目名前缀] --> B[按需启动中间件栈]
         B --> C[零物理机端口 publish 仅内部网络通信]
-        C --> D[测试结束 compose down -v 销毁]
+        C --> D[测试结束 完全销毁 数据也销毁]
     end
 
     D --> E[物理机零数据残留]
@@ -286,13 +290,13 @@ flowchart LR
 
 | 项目 | 通用要求 |
 |------|----------|
-| COMPOSE_PROJECT_NAME | 统一前缀，隔离生产/准生产栈 |
-| 端口 | 零物理机 publish，仅 compose 内部网络通信 |
-| 数据卷 | named volume + `docker compose down -v` 测试结束销毁 |
-| 初始化 SQL | 按模块动态加载，仅加载当前测试所需 |
+| 项目名前缀 | 统一前缀，隔离生产/准生产栈 |
+| 端口 | 零物理机 publish，仅内部网络通信 |
+| 数据卷 | 测试结束完全销毁（含数据） |
+| 初始化数据 | 按模块动态加载，仅加载当前测试所需 |
 | 报告 | 统一收集到指定目录，按时间戳归档 |
 
-> **项目具体实现（如前缀、路径、run-integration.sh）** 见实践文档 §3.4。
+> **项目具体实现（如 Docker Compose 前缀、`docker compose down -v`、报告路径）** 见实践文档 §3.4。
 
 ---
 
@@ -323,7 +327,7 @@ flowchart TD
     A3 --> B1 --> C1
 
     subgraph 跳过路径 严格禁止
-        X["-DskipITs=true commit"] --> Y[注释掉测试断言] --> Z["Disabled 不关联 issue"]
+        X["跳过集成测试 commit"] --> Y[注释掉测试断言] --> Z["临时禁用不关联 issue"]
         Z --> Q[门禁形同虚设 训练团队跳过]
     end
 ```
@@ -332,10 +336,12 @@ flowchart TD
 
 | 场景 | 规范 |
 |------|------|
-| 临时 `@Disabled("issue-xxx flaky")` | 必须关联 issue 号 + 设定失效日期 + 超过 30 天没修复则阻塞 release |
-| `-DskipITs=true` 跳过集成测试 | 只能本地开发调试用，commit 时不能带 |
-| 临时注释掉测试断言 | **禁止**。要么修复要么 @Disabled + issue |
-| CI 中用 `mvn -DfailIfNoTests=false` | **禁止**，本地调试才用 |
+| 临时禁用测试 | 必须关联 issue 号 + 设定失效日期 + 超过 30 天没修复则阻塞 release |
+| 跳过集成测试 | 只能本地开发调试用，commit 时不能带 |
+| 临时注释掉测试断言 | **禁止**。要么修复要么临时禁用 + issue |
+| CI 中禁用 failIfNoTests | **禁止**，本地调试才用 |
+
+> **技术栈具体参数（如 JUnit @Disabled、Maven -DskipITs、failIfNoTests）** 见实践文档 §8-9。
 
 ### 6.3 Flaky 治理流程
 
@@ -388,50 +394,8 @@ flowchart LR
 
 ---
 
-## 附录 A：通用分层示意图
-
-```mermaid
-flowchart TD
-    subgraph L0["L0 性能基准"]
-        P1[JMeter / JMH TPS / P95 / 容量上限]
-    end
-
-    subgraph L1["L1 单元测试"]
-        U1[Mockito Mock + new SUT]
-    end
-
-    subgraph L2["L2 集成 无中间件"]
-        I2[SpringBootTest 不 Mock Component/Aspect]
-    end
-
-    subgraph L3["L3 集成 有中间件"]
-        I3[真连中间件 事务 分布式锁]
-    end
-
-    subgraph L4["L4 静态审计"]
-        A1[Aspect pointcut 存在性校验]
-        A2[硬编码密码扫描]
-    end
-
-    P1 -.->|独立生命周期| I3
-    U1 --->|Mock 依赖| I2
-    I2 --->|Spring 容器 weaving| I3
-    A1 -.->|静态兜底| I2
-    A2 -.->|零成本| I3
-
-    subgraph 门禁
-        G1[提交门禁 L1 + L4]
-        G2[合并门禁 L2 + L3 + Jacoco]
-        G3[发布门禁 全模块远程 + SAST]
-    end
-
-    G1 -->|阻断 commit| G2 -->|阻断合并| G3
-```
-
----
-
-*规范版本：v2.1*  
+*规范版本：v3.0*  
 *撰写日期：2026-12-07*  
 *方法论：测试金字塔 + 风险矩阵 + 门禁分层 + 缺陷逃逸率  
 行业依据：Mike Cohn 测试金字塔 / Google 软件工程 / Netflix Kayenta / ThoughtWorks 持续交付  
-适用范围：所有 Java Spring Boot 项目*
+适用范围：所有后端项目（不限语言/框架）*
