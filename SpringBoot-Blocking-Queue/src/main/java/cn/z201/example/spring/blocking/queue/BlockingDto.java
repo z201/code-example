@@ -2,6 +2,7 @@ package cn.z201.example.spring.blocking.queue;
 
 import lombok.Getter;
 import lombok.Setter;
+import lombok.EqualsAndHashCode;
 
 /**
  * @author z201.coding@gmail.com
@@ -9,6 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
+@EqualsAndHashCode
 public class BlockingDto implements Comparable<BlockingDto> {
 
     private Long id;
@@ -19,10 +21,10 @@ public class BlockingDto implements Comparable<BlockingDto> {
 
     @Override
     public int compareTo(BlockingDto o) {
-        if (this.id > o.getId()) {
-            return 1;
-        }
-        return -1;
+        if (this.id == null && o.id == null) return 0;
+        if (this.id == null) return -1;
+        if (o.id == null) return 1;
+        return this.id.compareTo(o.id);
     }
 
 }

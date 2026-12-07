@@ -87,6 +87,10 @@
         <jacoco.version>0.8.12</jacoco.version>
         <!-- 集成测试覆盖率代理配置 -->
         <itCoverageAgent/>
+        <!-- 默认跳过集成测试：仅单元测试 -->
+        <!-- 使用 Maven profile integration-test 覆盖默认值 -->
+        <skip.unit.test>false</skip.unit.test>
+        <skip.integration.test>true</skip.integration.test>
     </properties>
 
 
@@ -278,6 +282,7 @@
                         <include>**/*IntegrationTCase.java</include>
                         <include>**/*ITest.java</include>
                     </includes>
+                    <failIfNoTests>true</failIfNoTests>
                     <argLine>
                         -Xms512m -Xmx512m -Dfile.encoding=UTF-8 ${argLine}
                     </argLine>
@@ -325,6 +330,35 @@
                             <propertyName>itCoverageAgent</propertyName>
                         </configuration>
                     </execution>
+                    <!-- 单元测试覆盖率报告生成 -->
+                    <execution>
+                        <id>jacoco-unit-report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+                            <outputDirectory>${project.build.directory}/site/jacoco</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- 集成测试覆盖率报告生成 -->
+                    <execution>
+                        <id>jacoco-it-report</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-it.exec</dataFile>
+                            <outputDirectory>${project.build.directory}/site/jacoco-it</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <!--
+                      覆盖率检查（jacoco:check）默认不阻断构建
+                      如需手动检查覆盖率阈值：mvn jacoco:check
+                      设计决策：覆盖率只作为投入参考，不作为准出依据
+                    -->
                 </executions>
             </plugin>
             <!-- Spring Java Format 插件：确保代码风格统一

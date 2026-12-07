@@ -7,6 +7,7 @@ import cn.z201.example.spring.mybatis.batch.entity.TableData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Disabled;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.results.format.ResultFormatType;
 import org.openjdk.jmh.runner.Runner;
@@ -64,6 +65,7 @@ public class AppApplicationJMHUnitTest {
     // 次数设为0，用于测试冷启动时的性能。
     // All(“all”, “All benchmark modes”);
     @Test
+    @Disabled("JMH benchmark 需要 MySQL 中间件，本地默认跳过。使用 run-integration.sh 起临时栈后可手动执行")
     public void executeJmhRunner() throws RunnerException {
         Options opt = new OptionsBuilder()
                 // 设置类名正则表达式基准为搜索当前类
