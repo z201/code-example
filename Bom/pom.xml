@@ -80,7 +80,7 @@
              不升到 2.x：2.x 去掉了 Representer/Constructor 无参构造，
              Spring Boot 2.7.x 内部 YAML 加载依赖这些构造 → 升了全项目启动崩
              （直到 Spring Boot 3.0+ 才适配 SnakeYAML 2.x，需要 JDK 17 + Jakarta EE 迁移） -->
-        <snakeyaml.version>1.33</snakeyaml.version>
+        <snakeyaml.version>2.0</snakeyaml.version>
 
         <!-- PostgreSQL JDBC Driver（42.7.12：修复 CVE-2024-10987 SSRF in COPY FROM PROGRAM，JDK 8+）
              用于 PostgreSQL 兼容性测试（run-integration.sh -pg-mode postgres）
