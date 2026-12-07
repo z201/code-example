@@ -48,34 +48,33 @@
 
 **绝对禁止**：截图、Visio 导出图片、draw.io PNG/SVG 直接嵌入——这些无法 diff、无法 review、与代码脱节。
 
-#### 3.2.1 本项目可用的 Mermaid 图类型
+#### 3.2.1 可用图类型（仅限 4 种）
 
-| 图类型 | Mermaid 关键字 | 适用场景 | 使用优先级 |
-|--------|----------------|----------|:----------:|
-| **流程图** | `flowchart` | 决策树、执行流程、分支判断 | ⭐⭐⭐ 首选 |
-| **时序图** | `sequenceDiagram` | 组件交互、API 调用、消息传递 | ⭐⭐⭐ 首选 |
-| **类图** | `classDiagram` | 模块依赖、类关系、接口契约 | ⭐⭐ 推荐 |
-| **甘特图** | `gantt` | 项目排期、迭代计划 | ⭐⭐ 推荐 |
-| **状态图** | `stateDiagram-v2` | 状态机、生命周期 | ⭐ 辅助 |
-| **ER 图** | `erDiagram` | 数据库表结构、实体关系 | ⭐ 辅助 |
-| **饼图** | `pie` | 覆盖率分布、指标占比 | ⭐ 辅助 |
-| **C4 图** | `c4Context` / `c4Container` | 系统架构、部署拓扑 | ⭐ 辅助 |
+| 图类型 | Mermaid 关键字 | 适用场景 |
+|--------|----------------|----------|
+| **流程图** | `flowchart` | 决策树、执行流程、分支判断 |
+| **时序图** | `sequenceDiagram` | 组件交互、API 调用、消息传递 |
+| **甘特图** | `gantt` | 项目排期、迭代计划 |
+| **C4 图** | `c4Context` / `c4Container` | 系统架构、部署拓扑 |
 
-#### 3.2.2 约定
+> 其他 Mermaid 图类型（classDiagram / stateDiagram / erDiagram / pie 等）不使用。类关系用 flowchart 的 subgraph 表达，状态机用 flowchart 表达。
+
+#### 3.2.2 通用约定
 
 | 项 | 约定 |
 |----|------|
 | **方向** | `flowchart` 默认 `TD`（自上而下）；横向流程用 `LR` |
 | **节点文本** | 简洁中文，不用英文缩写（除了领域术语如 SQL / API / JMH） |
-| **连线** | 实线 `-->` 表示直接依赖；虚线 `-.->` 表示间接/兜底关系 |
-| **颜色** | 用 `classDef` 统一定义语义色：通过 ✅ 绿、阻断 🚫 红、参考 🟡 黄、说明 🔵 蓝 |
-| **代码块位置** | 图示紧跟在引用它的段落之后，不集中放文末 |
-| **标题** | 图示**上方**一行文字说明"这张图是什么"，不写在 mermaid 代码块里 |
+| **连线** | 实线 `-->` 直接依赖；虚线 `-.->` 间接/兜底 |
+| **颜色** | 用 `classDef` 统一定义语义色 |
+| **代码块位置** | 图示紧跟引用它的段落之后，不集中放文末 |
+| **标题** | 图示**上方**一行文字说明"这张图是什么" |
 
 #### 3.2.3 颜色语义（classDef 模板）
 
+> 每个 flowchart 可复制以下 5 行，按需引用 `class` 给节点上色。
+
 ```mermaid
-%% 项目统一的 classDef 模板，复制到每个图里复用
 classDef pass fill:#c8e6c9,stroke:#2e7d32,color:#000     %% 通过/成功 绿
 classDef block fill:#ffcdd2,stroke:#c62828,color:#000    %% 阻断/失败 红
 classDef ref fill:#fff9c4,stroke:#f57f17,color:#000      %% 参考/警告 黄
@@ -83,9 +82,9 @@ classDef info fill:#bbdefb,stroke:#1565c0,color:#000     %% 说明/提示 蓝
 classDef layer fill:#f3e5f5,stroke:#6a1b9a,color:#000   %% 分层区域 紫
 ```
 
-#### 3.2.4 示例：决策树（flowchart TD）
+#### 3.2.4 案例 1：流程图（flowchart TD）
 
-> 新增代码应该补什么测试？从顶层问题逐层分支：
+> **场景**：新增代码决策树——根据依赖深度决定 L1/L2/L3 测试归属。
 
 ```mermaid
 flowchart TD
@@ -95,14 +94,9 @@ flowchart TD
     C -->|是| L3["L3 IntegrationTCase<br>真连中间件<br>禁用 @MockBean @Component/@Aspect"]
     C -->|否| D{有 Spring 容器？<br>@Component/@Aspect}
     D -->|是| L2["L2 IntegrationTCase<br>@SpringBootTest<br>切面触发断言"]
-    D -->|否| L1_2[L1 UnitTest 即可]
+    D -->|否| E{Controller 端点？}
     E -->|是| L2_L3["至少一个 L2/L3 覆盖主路径<br>可以 Mock Feign/MailSender"]
-    E -->|否| L1_2
-
-    A --> E{Controller 端点？}
-    L1 --> PASS("✅ 金字塔底座 60-70%")
-    L2 --> PASS2("✅ 金字塔中间层")
-    L3 --> PASS3("✅ 金字塔中间层")
+    E -->|否| L1_2[L1 UnitTest 即可]
 
     classDef pass fill:#c8e6c9,stroke:#2e7d32,color:#000
     class L1,L2,L3,L1_2,L2_L3 pass
@@ -110,38 +104,114 @@ flowchart TD
     class A,B,C,D,E info
 ```
 
-#### 3.2.5 示例：分层关系图（graph TB + classDef）
+#### 3.2.5 案例 2：时序图（sequenceDiagram）
+
+> **场景**：AspectJ 三层加固验证——MockMvc 调用 Controller → Service 方法 → @Aspect weaving → INTERCEPT_COUNT increment。
 
 ```mermaid
-graph TB
-    subgraph L0["L0 性能基准"]
-        P1["JMeter / JMH<br>TPS / P95 / 容量上限"]
-    end
-    subgraph L1["L1 单元测试"]
-        U1["UnitTest.java<br>@ExtendWith(MockitoExtension.class)<br>@Mock + new SUT()"]
-    end
-    subgraph L2["L2 集成（无中间件）"]
-        I2["IntegrationTCase.java<br>@SpringBootTest<br>不 Mock @Component/@Aspect<br>INTERCEPT_COUNT 断言"]
-    end
-    subgraph L3["L3 集成（有中间件）"]
-        I3["IntegrationTCase.java<br>run-integration.sh --module X<br>远程临时栈真连 MySQL/Redis/ZK"]
-    end
-    subgraph L4["L4 静态审计"]
-        A1["AspectJPointcutAuditTest<br>正则提取包路径 + 存在性校验"]
-        A2["ConfigHardcodedPasswordAuditTest<br>扫描 application-*.yml"]
-    end
+sequenceDiagram
+    participant TC as IntegrationTCase
+    participant MVC as MockMvc
+    participant Ctrl as Controller Bean
+    participant Svc as Service Bean
+    participant Aspect as @Aspect<br>INTERCEPT_COUNT
 
-    U1 --->|Mock 依赖| I2
-    I2 --->|Spring 容器 weaving| I3
-    P1 -.->|独立生命周期| I3
-    A1 -.->|静态兜底| I2
-    A2 -.->|零成本| I3
+    TC->>MVC: GET /api/log/audit?event=LOGIN
+    MVC->>Ctrl: index() 方法调用
+    activate Ctrl
+    Ctrl->>Aspect: around() 切入点触发
+    activate Aspect
+    Note over Aspect: INTERCEPT_COUNT++<br>记录执行时间
+    Aspect->>Svc: 继续执行原方法
+    Ctrl->>Svc: createLog(log)
+    activate Svc
+    Svc->>Svc: 业务逻辑
+    deactivate Svc
+    Aspect-->>Ctrl: 返回 around() 结果
+    deactivate Aspect
+    Ctrl-->>MVC: ResponseEntity 200
+    deactivate Ctrl
+    MVC-->>TC: Response body JSON
+    TC->>TC: assertTrue(INTERCEPT_COUNT.get() >= 1)
+```
 
-    class L1 fill:#e8f5e9,stroke:#388e3c
-    class L2 fill:#e3f2fd,stroke:#1976d2
-    class L3 fill:#fce4ec,stroke:#c2185b
-    class L4 fill:#fff3e0,stroke:#f57c00
-    class L0 fill:#f3e5f5,stroke:#7b1fa2
+#### 3.2.6 案例 3：甘特图（gantt）
+
+> **场景**：测试规范 Phase B/C 后续迭代排期。
+
+```mermaid
+gantt
+    title 测试规范后续迭代（2026 Q1）
+    dateFormat  YYYY-MM-DD
+    axisFormat  %m-%d
+
+    section Phase B 文档化
+    发布 TESTING.md 到 docs/spec         :done, 2026-12-07, 1d
+    实践快照迁移到 docs/spec/           :done, 2026-12-07, 1d
+    各模块 README 引用规范链接           :crit, 2026-12-15, 3d
+
+    section Phase C 基础设施工具
+    GitHub Actions / Jenkinsfile         :active, 2026-12-20, 10d
+    Testcontainers 替换部分 docker compose      :2027-01-05, 7d
+    Spring-Programming-Model XML bean 路径修复  :2027-01-10, 2d
+
+    section Phase D 增强
+    JMeter 性能基线 + Prometheus + Grafana     :milestone, 2027-02-01, 5d
+    OWASP ZAP SAST 扫描                        :2027-02-10, 3d
+    run-integration.sh shellcheck 清理         :2027-02-15, 2d
+```
+
+#### 3.2.7 案例 4：C4 图（c4Context + c4Container）
+
+> **场景**：code-example 部署拓扑——开发者本地 / 远程准生产 / GitHub Actions CI 的三环境隔离。
+
+```mermaid
+%% C4 Context：系统全景
+C4Context
+    title code-example 测试拓扑（系统上下文）
+    Person(dev, "开发者")
+    Person(tester, "QA / SRE")
+    System(ce, "code-example", "33 模块 Spring Boot 示例项目")
+    System_Ext(gha, "GitHub Actions", "CI/CD（待接入）")
+    System_Ext(dockerh, "Docker Hub", "镜像拉取")
+    SystemDbExt(mysqlh, "远程 MySQL", "192.168.31.161")
+    SystemDbExt(redish, "远程 Redis", "192.168.31.161")
+    SystemDbExt(zkh, "远程 Zookeeper", "192.168.31.161")
+
+    Rel(dev, ce, "本地 mvn test")
+    Rel(dev, gh, "push 代码到 GitHub")
+    Rel(gha, ce, "集成测试流水线（待接入）")
+    Rel(ce, dockerh, "拉取中间件镜像")
+    Rel(ce, mysqlh, "run-integration.sh 临时栈真连")
+    Rel(ce, redish, "run-integration.sh 临时栈真连")
+    Rel(ce, zkh, "run-integration.sh 临时栈真连")
+    Rel(tester, ce, "准生产验收")
+
+%% C4 Container：系统内部结构
+C4Container
+    title code-example 容器视角（内部组件）
+    Person(dev, "开发者")
+    Person(tester, "QA / SRE")
+
+    System_Boundary(local, "本地开发") {
+        Container(mvn, "Maven 构建", "mvn verify", "UnitTest + Jacoco")
+        Container(docker, "Docker Compose", "infra/compose/base.yaml", "临时中间件栈")
+    }
+
+    System_Boundary(remote, "远程准生产 192.168.31.161") {
+        Container(compose, "Docker Compose", "infra/override/staging.yaml", "MySQL + Redis + ZK 准生产栈")
+        Container(run, "run-integration.sh", "infra/scripts/", "临时栈集成测试 runner")
+    }
+
+    Rel(dev, mvn, "mvn test")
+    Rel(dev, run, "远程 SSH 执行")
+    Rel(mvn, docker, "按需启动")
+    Rel(run, compose, "远程 compose 启停")
+    Rel(tester, compose, "准生产验收")
+
+    UpdateContainerBoundaryText(c1b1)
+    UpdateContainerBoundaryText(c1b2)
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### 3.3 代码引用
