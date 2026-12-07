@@ -66,45 +66,28 @@
 | **方向** | `flowchart` 默认 `TD`（自上而下）；横向流程用 `LR` |
 | **节点文本** | 简洁中文，不用英文缩写（除了领域术语如 SQL / API / JMH） |
 | **连线** | 实线 `-->` 直接依赖；虚线 `-.->` 间接/兜底 |
-| **颜色** | 用 `classDef` 统一定义语义色 |
+| **颜色** | **禁止自定义颜色**（`classDef` / `class` 在 IDE 渲染器不兼容），用 Mermaid 默认配色 |
 | **代码块位置** | 图示紧跟引用它的段落之后，不集中放文末 |
 | **标题** | 图示**上方**一行文字说明"这张图是什么" |
 
-#### 3.2.3 颜色语义（classDef 模板）
-
-> 每个 flowchart 可复制以下 5 行，按需引用 `class` 给节点上色。
-
-```mermaid
-classDef pass fill:#c8e6c9,stroke:#2e7d32,color:#000     %% 通过/成功 绿
-classDef block fill:#ffcdd2,stroke:#c62828,color:#000    %% 阻断/失败 红
-classDef ref fill:#fff9c4,stroke:#f57f17,color:#000      %% 参考/警告 黄
-classDef info fill:#bbdefb,stroke:#1565c0,color:#000     %% 说明/提示 蓝
-classDef layer fill:#f3e5f5,stroke:#6a1b9a,color:#000   %% 分层区域 紫
-```
-
-#### 3.2.4 案例 1：流程图（flowchart TD）
+#### 3.2.3 案例 1：流程图（flowchart TD）
 
 > **场景**：新增代码决策树——根据依赖深度决定 L1/L2/L3 测试归属。
 
 ```mermaid
 flowchart TD
     A[新增或修改类/方法] --> B{纯逻辑？}
-    B -->|是| L1["L1 单元测试<br>Mock 依赖<br>覆盖正常/边界/异常"]
-    B -->|否| C{有外部依赖？<br>MySQL/Redis/ZK/HTTP}
-    C -->|是| L3["L3 IntegrationTCase<br>真连中间件<br>禁用 @MockBean @Component/@Aspect"]
-    C -->|否| D{有 Spring 容器？<br>@Component/@Aspect}
-    D -->|是| L2["L2 IntegrationTCase<br>@SpringBootTest<br>切面触发断言"]
+    B -->|是| L1[L1 单元测试 Mock 依赖 覆盖正常/边界/异常]
+    B -->|否| C{有外部依赖？MySQL/Redis/ZK/HTTP}
+    C -->|是| L3[L3 IntegrationTCase 真连中间件 禁用 MockBean]
+    C -->|否| D{有 Spring 容器？Component/Aspect}
+    D -->|是| L2[L2 IntegrationTCase SpringBootTest 切面触发断言]
     D -->|否| E{Controller 端点？}
-    E -->|是| L2_L3["至少一个 L2/L3 覆盖主路径<br>可以 Mock Feign/MailSender"]
+    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径 可以 Mock Feign/MailSender]
     E -->|否| L1_2[L1 UnitTest 即可]
-
-    classDef pass fill:#c8e6c9,stroke:#2e7d32,color:#000
-    class L1,L2,L3,L1_2,L2_L3 pass
-    classDef info fill:#bbdefb,stroke:#1565c0,color:#000
-    class A,B,C,D,E info
 ```
 
-#### 3.2.5 案例 2：时序图（sequenceDiagram）
+#### 3.2.4 案例 2：时序图（sequenceDiagram）
 
 > **场景**：AspectJ 三层加固验证——MockMvc 调用 Controller → Service 方法 → @Aspect weaving → INTERCEPT_COUNT increment。
 
@@ -114,14 +97,14 @@ sequenceDiagram
     participant MVC as MockMvc
     participant Ctrl as Controller Bean
     participant Svc as Service Bean
-    participant Aspect as @Aspect<br>INTERCEPT_COUNT
+    participant Aspect as Aspect INTERCEPT_COUNT
 
-    TC->>MVC: GET /api/log/audit?event=LOGIN
+    TC->>MVC: GET /api/log/audit event=LOGIN
     MVC->>Ctrl: index() 方法调用
     activate Ctrl
     Ctrl->>Aspect: around() 切入点触发
     activate Aspect
-    Note over Aspect: INTERCEPT_COUNT++<br>记录执行时间
+    Note over Aspect: INTERCEPT_COUNT++ 记录执行时间
     Aspect->>Svc: 继续执行原方法
     Ctrl->>Svc: createLog(log)
     activate Svc
@@ -132,10 +115,10 @@ sequenceDiagram
     Ctrl-->>MVC: ResponseEntity 200
     deactivate Ctrl
     MVC-->>TC: Response body JSON
-    TC->>TC: assertTrue(INTERCEPT_COUNT.get() >= 1)
+    TC->>TC: assertTrue(COUNT >= 1)
 ```
 
-#### 3.2.6 案例 3：甘特图（gantt）
+#### 3.2.5 案例 3：甘特图（gantt）
 
 > **场景**：测试规范 Phase B/C 后续迭代排期。
 
@@ -161,57 +144,46 @@ gantt
     run-integration.sh shellcheck 清理         :2027-02-15, 2d
 ```
 
-#### 3.2.7 案例 4：C4 图（c4Context + c4Container）
+#### 3.2.6 案例 4：C4 图（c4Context + c4Container）
 
 > **场景**：code-example 部署拓扑——开发者本地 / 远程准生产 / GitHub Actions CI 的三环境隔离。
 
 ```mermaid
-%% C4 Context：系统全景
 C4Context
     title code-example 测试拓扑（系统上下文）
-    Person(dev, "开发者")
-    Person(tester, "QA / SRE")
-    System(ce, "code-example", "33 模块 Spring Boot 示例项目")
-    System_Ext(gha, "GitHub Actions", "CI/CD（待接入）")
-    System_Ext(dockerh, "Docker Hub", "镜像拉取")
-    SystemDbExt(mysqlh, "远程 MySQL", "192.168.31.161")
-    SystemDbExt(redish, "远程 Redis", "192.168.31.161")
-    SystemDbExt(zkh, "远程 Zookeeper", "192.168.31.161")
+    Person(dev, 开发者)
+    Person(tester, QA/SRE)
+    System(ce, code-example, 33 模块 Spring Boot 示例项目)
+    System_Ext(gha, GitHub Actions, CI/CD 待接入)
+    SystemDbExt(mysqlh, 远程 MySQL, 192.168.31.161)
+    SystemDbExt(redish, 远程 Redis, 192.168.31.161)
+    SystemDbExt(zkh, 远程 Zookeeper, 192.168.31.161)
 
-    Rel(dev, ce, "本地 mvn test")
-    Rel(dev, gh, "push 代码到 GitHub")
-    Rel(gha, ce, "集成测试流水线（待接入）")
-    Rel(ce, dockerh, "拉取中间件镜像")
-    Rel(ce, mysqlh, "run-integration.sh 临时栈真连")
-    Rel(ce, redish, "run-integration.sh 临时栈真连")
-    Rel(ce, zkh, "run-integration.sh 临时栈真连")
-    Rel(tester, ce, "准生产验收")
+    Rel(dev, ce, 本地 mvn test)
+    Rel(gha, ce, 集成测试流水线)
+    Rel(ce, mysqlh, run-integration.sh 临时栈真连)
+    Rel(ce, redish, run-integration.sh 临时栈真连)
+    Rel(ce, zkh, run-integration.sh 临时栈真连)
+    Rel(tester, ce, 准生产验收)
 
-%% C4 Container：系统内部结构
 C4Container
     title code-example 容器视角（内部组件）
-    Person(dev, "开发者")
-    Person(tester, "QA / SRE")
+    Person(dev, 开发者)
 
-    System_Boundary(local, "本地开发") {
-        Container(mvn, "Maven 构建", "mvn verify", "UnitTest + Jacoco")
-        Container(docker, "Docker Compose", "infra/compose/base.yaml", "临时中间件栈")
+    System_Boundary(local, 本地开发) {
+        Container(mvn, Maven 构建, mvn verify, UnitTest + Jacoco)
+        Container(docker, Docker Compose, infra/compose/base.yaml, 临时中间件栈)
     }
 
-    System_Boundary(remote, "远程准生产 192.168.31.161") {
-        Container(compose, "Docker Compose", "infra/override/staging.yaml", "MySQL + Redis + ZK 准生产栈")
-        Container(run, "run-integration.sh", "infra/scripts/", "临时栈集成测试 runner")
+    System_Boundary(remote, 远程准生产 192.168.31.161) {
+        Container(compose, Docker Compose, staging.yaml, MySQL Redis ZK 准生产栈)
+        Container(run, run-integration.sh, infra/scripts/, 临时栈 runner)
     }
 
-    Rel(dev, mvn, "mvn test")
-    Rel(dev, run, "远程 SSH 执行")
-    Rel(mvn, docker, "按需启动")
-    Rel(run, compose, "远程 compose 启停")
-    Rel(tester, compose, "准生产验收")
-
-    UpdateContainerBoundaryText(c1b1)
-    UpdateContainerBoundaryText(c1b2)
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    Rel(dev, mvn, mvn test)
+    Rel(dev, run, 远程 SSH 执行)
+    Rel(mvn, docker, 按需启动)
+    Rel(run, compose, 远程 compose 启停)
 ```
 
 ### 3.3 代码引用
