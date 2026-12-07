@@ -16,7 +16,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -33,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.*;
  *   run-integration.sh --module SpringBoot-Transaction
  */
 @Slf4j
-@Transactional
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 // 默认 MethodOrderer.MethodName 按方法名字典序执行 — test01→test07 自然顺序
 public class SpringBootTransactionMiddlewareTCase extends BaseMiddlewareTCase {
