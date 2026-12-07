@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootRedisScanIntegrationTCase {
+public class SpringBootRedisScanMiddlewareTCase {
 
     @BeforeAll
     static void gate() {
@@ -51,7 +51,7 @@ public class SpringBootRedisScanIntegrationTCase {
     private final RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    public SpringBootRedisScanIntegrationTCase(ScanTool scanTool, RedisTemplate<String, String> redisTemplate) {
+    public SpringBootRedisScanMiddlewareTCase(ScanTool scanTool, RedisTemplate<String, String> redisTemplate) {
         this.scanTool = scanTool;
         this.redisTemplate = redisTemplate;
     }

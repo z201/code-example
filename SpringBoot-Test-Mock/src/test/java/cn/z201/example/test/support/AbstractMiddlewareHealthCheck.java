@@ -23,8 +23,8 @@ import java.util.Set;
  *
  * 用法：
  * <pre>{@code
- * class SpringBootRedisBloomIntegrationTCase extends AbstractMiddlewareHealthCheck {
- *     SpringBootRedisBloomIntegrationTCase() {
+ * class SpringBootRedisBloomMiddlewareTCase extends AbstractMiddlewareHealthCheck {
+ *     SpringBootRedisBloomMiddlewareTCase() {
  *         super(Collections.singleton(Middleware.REDIS));
  *     }
  *     // @Test methods ...

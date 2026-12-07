@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-public class SpringBootMysqlRedisIntegrationTCase {
+public class SpringBootMysqlRedisMiddlewareTCase {
 
     /**
      * 门禁：DB + Redis 双端口可达性检测

@@ -15,7 +15,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
-public class SpringBootLuceneIntegrationTCase {
+public class SpringBootLuceneContainerTCase {
 
     @Autowired
     private ApplicationContext applicationContext;

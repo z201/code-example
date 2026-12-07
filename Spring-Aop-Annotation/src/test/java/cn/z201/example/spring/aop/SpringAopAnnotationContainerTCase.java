@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-class SpringAopAnnotationIntegrationTCase {
+class SpringAopAnnotationContainerTCase {
 
     @Autowired
     private MockMvc mockMvc;

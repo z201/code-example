@@ -19,16 +19,16 @@ import static org.junit.jupiter.api.Assertions.*;
  *   1. Spring Context 启动成功 — @EnableScheduling 启用定时调度 + @Component 扫描 ScheduleTasks
  *   2. ScheduleTasks Bean 被注入 — 容器装配正确
  *   3. 4 个 @Scheduled 方法全部注册 — Spring TaskScheduler 能扫描到
- *      （间隔都是分钟级（fixedDelay=60s / cron=整点），IntegrationTCase 不等实际触发，验证注解存在即可）
+ *      （间隔都是分钟级（fixedDelay=60s / cron=整点），ContainerTCase 不等实际触发，验证注解存在即可）
  *
  * 与单元测试 SpringBootSchedulingTasksUnitTest 的区别：
  *   UnitTest: new ScheduleTasks() 直接调方法 + 反射读注解
- *   IntegrationTCase: 启动完整容器，验证 @EnableScheduling + @ComponentScan + TaskScheduler 装配
+ *   ContainerTCase: 启动完整容器，验证 @EnableScheduling + @ComponentScan + TaskScheduler 装配
  *
  * 运行：mvn -pl SpringBoot-Scheduling-Tasks failsafe:integration-test -Dspring.profiles.active=test
  */
 @SpringBootTest
-class SpringBootSchedulingTasksIntegrationTCase {
+class SpringBootSchedulingTasksContainerTCase {
 
     @Autowired
     private ScheduleTasks scheduleTasks;

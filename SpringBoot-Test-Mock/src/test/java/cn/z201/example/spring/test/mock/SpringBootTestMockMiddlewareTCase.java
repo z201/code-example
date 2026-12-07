@@ -15,7 +15,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
-public class SpringBootTestMockIntegrationTCase {
+public class SpringBootTestMockMiddlewareTCase {
 
     @Autowired
     private ApplicationContext applicationContext;

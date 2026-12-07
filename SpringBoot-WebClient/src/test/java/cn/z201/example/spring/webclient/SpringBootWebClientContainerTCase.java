@@ -20,7 +20,7 @@ import java.util.List;
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("dev")
 @AutoConfigureWebTestClient
-public class SpringBootWebClientIntegrationTCase {
+public class SpringBootWebClientContainerTCase {
 
     @Autowired
     private WebTestClient webTestClient;

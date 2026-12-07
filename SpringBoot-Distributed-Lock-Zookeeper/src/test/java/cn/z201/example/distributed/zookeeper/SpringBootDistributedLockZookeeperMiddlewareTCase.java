@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDistributedLockZookeeperIntegrationTCase {
+public class SpringBootDistributedLockZookeeperMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

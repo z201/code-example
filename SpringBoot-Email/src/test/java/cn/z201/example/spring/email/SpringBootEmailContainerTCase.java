@@ -13,7 +13,7 @@ import org.thymeleaf.context.Context;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest
 @ActiveProfiles("dev")
-public class SpringBootEmailIntegrationTCase {
+public class SpringBootEmailContainerTCase {
 
     @Autowired
     private MailServiceI mailService;

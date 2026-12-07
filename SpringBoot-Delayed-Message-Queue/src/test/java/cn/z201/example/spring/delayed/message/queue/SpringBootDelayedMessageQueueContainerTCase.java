@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   3. DelayQueue + ScheduledExecutorService 初始化不为 null
  */
 @SpringBootTest
-class SpringBootDelayedMessageQueueIntegrationTCase {
+class SpringBootDelayedMessageQueueContainerTCase {
 
     @Autowired
     private DelayOrderImpl delayOrder;

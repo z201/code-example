@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDistributedLockZookeeperCuratorIntegrationTCase {
+public class SpringBootDistributedLockZookeeperCuratorMiddlewareTCase {
 
     /** 锁竞争线程数（Curator 公平排队，10 线程最终都能拿到锁） */
     private static final int THREAD_COUNT = 10;

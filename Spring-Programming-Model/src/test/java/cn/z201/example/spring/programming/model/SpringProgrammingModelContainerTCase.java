@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Spring-Programming-Model 集成测试（无中间件依赖）
  *
  * 模块特点：纯 Spring IoC 概念示例，无 @SpringBootApplication 主类
- *  → IntegrationTCase 用 @Import 手动装载 @Component/@Bean 类
+ *  → ContainerTCase 用 @Import 手动装载 @Component/@Bean 类
  *
  * 验证点：
  *   1. IocContainer（@Component + @Bean）→ SuperInjectionBean 被正确注入
@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * 与单元测试的区别：
  *   UnitTest: 反射扫描 Bean / @Lookup / @Configuration 注解元信息
- *   IntegrationTCase: 真正启动 ApplicationContext → 验证 Bean 创建 + 属性注入 + 生命周期
+ *   ContainerTCase: 真正启动 ApplicationContext → 验证 Bean 创建 + 属性注入 + 生命周期
  */
 @SpringBootTest(classes = {IocContainer.class, IocImportContainer.class, ServiceLoaderFactoryBeanConfig.class})
-class SpringProgrammingModelIntegrationTCase {
+class SpringProgrammingModelContainerTCase {
 
     @Autowired
     private SuperInjectionBean superInjectionBean;

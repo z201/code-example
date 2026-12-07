@@ -10,6 +10,6 @@ import org.junit.platform.suite.api.Suite;
  */
 @Suite
 @SelectClasses({ AssertUnitTest.class, ExampleUnitTest.class, CalculateUnitTest.class, })
-public class SuiteIntegrationTCase {
+public class SuiteContainerTCase {
 
 }

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   3. AppCommandLineRunner 队列 preload 能正确填充（Bean 可被 @Lazy 延迟装配）
  */
 @SpringBootTest
-class SpringBootBlockingQueueIntegrationTCase {
+class SpringBootBlockingQueueContainerTCase {
 
     @Autowired
     private ArrayBlockingQueueManager arrayBlockingQueueManager;

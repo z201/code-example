@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootRedisCacheBreakdownIntegrationTCase {
+public class SpringBootRedisCacheBreakdownMiddlewareTCase {
 
     /** 门禁：Redis 可达（只检查 Redis） */
     @BeforeAll

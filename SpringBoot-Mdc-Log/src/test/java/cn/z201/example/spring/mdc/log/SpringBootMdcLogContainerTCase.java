@@ -19,7 +19,7 @@ import java.util.concurrent.CountDownLatch;
 @AutoConfigureMockMvc
 // 指定单元测试方法顺序
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootMdcLogIntegrationTCase {
+public class SpringBootMdcLogContainerTCase {
 
     @Test
     public void testMdcTask() {

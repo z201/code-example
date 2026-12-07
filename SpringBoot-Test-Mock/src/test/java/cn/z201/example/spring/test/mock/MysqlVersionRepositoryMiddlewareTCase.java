@@ -16,7 +16,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("dev")
-public class MysqlVersionRepositoryIntegrationTCase {
+public class MysqlVersionRepositoryMiddlewareTCase {
 
     @MockBean
     private MysqlVersionRepository mysqlVersionRepository;

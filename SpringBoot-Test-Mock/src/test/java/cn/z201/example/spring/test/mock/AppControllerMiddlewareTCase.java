@@ -25,7 +25,7 @@ import java.util.Map;
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebFlux
 @ActiveProfiles("dev")
-public class AppControllerIntegrationTCase {
+public class AppControllerMiddlewareTCase {
 
     @Autowired
     private WebTestClient webTestClient;

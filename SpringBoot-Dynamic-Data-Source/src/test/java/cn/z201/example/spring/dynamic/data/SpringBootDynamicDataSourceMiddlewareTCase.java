@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = AppApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SpringBootDynamicDataSourceIntegrationTCase {
+public class SpringBootDynamicDataSourceMiddlewareTCase {
 
     @BeforeAll
     static void gate() {

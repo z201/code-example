@@ -252,6 +252,7 @@
                 </executions>
                 <configuration>
                     <skipTests>${skip.unit.test}</skipTests>
+                    <failIfNoTests>false</failIfNoTests>
                     <includes>
                         <include>**/*UnitTest.java</include>
                     </includes>
@@ -281,7 +282,8 @@
                 <configuration>
                     <skipITs>${skip.integration.test}</skipITs>
                     <includes>
-                        <include>**/*IntegrationTCase.java</include>
+                        <include>**/*ContainerTCase.java</include>
+                        <include>**/*MiddlewareTCase.java</include>
                         <include>**/*ITest.java</include>
                     </includes>
                     <failIfNoTests>${failIfNoTests}</failIfNoTests>
