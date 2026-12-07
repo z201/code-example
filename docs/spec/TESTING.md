@@ -1,13 +1,14 @@
-# 测试规范
+# 测试规范（Java / Spring Boot 专属版）
 
 > **状态**：正式规范，Git 追踪
-> **版本**：v3.0（v2.1 继续瘦身——剥离所有具体技术栈 API 和工具命令，保持纯理论）
-> **适用范围**：所有后端项目（不限语言/框架）
-> **关联实践**：`.workspace/TESTING_PRACTICE.md`（code-example 专属落地，含 Spring Boot / Maven / Docker 具体参数和 API）
+> **版本**：v4.0（v3.0 通用规范 → Java / Spring Boot 2.7 专属落地）
+> **适用范围**：Java 后端项目（JDK 8+ · Spring Boot 2.x）
+> **关联调研**：`.workspace/TEST_CODE_AUDIT.md`（全量 89 文件扫描）
+> **关联实践**：`.workspace/TESTING_PRACTICE.md`（code-example 专属落地快照）
 
 ---
 
-## 方法论
+## 方法论（v3.0 理论层，保持不变）
 
 测试体系设计遵循四条并行线：**资产可检索** → **数据可重建** → **环境可复现** → **结论可追溯**。
 
@@ -20,7 +21,7 @@
 
 ---
 
-## §0 理论基础
+## §0 理论基础（v3.0 原文，跨技术栈通用）
 
 > 本章集中记录行业公认的测试工程化原则，每条来自公开文献或 Google / Meta / ThoughtWorks 等公司的工程实践。规范正文（§1–§7）的每条规则都能在本章找到依据。
 
@@ -122,118 +123,118 @@ Google《Software Engineering at Google》第 11 章明确：**覆盖率是投�
 
 ---
 
-## §1 分层定义
+## §1 分层定义（Java / Spring Boot 专属 · 重写 v3.0）
 
-### 1.1 五层模型
+### 1.1 五层模型 + Java 命名契约
 
-| 层次 | 核心职责 | 执行速度 | 环境依赖 | 理论依据 |
-|------|----------|----------|----------|----------|
-| **L1 单元** | 核心逻辑、边界计算、纯方法行为 | 毫秒级 | 零 | 金字塔底座，占 60–70% |
-| **L2 集成（无中间件）** | 容器装配、横切逻辑（切面/拦截器）、组件协作 | 秒级 | 仅容器运行时 | 金字塔中间层 |
-| **L3 集成（有中间件）** | 数据库/消息队列/缓存真连、事务、分布式锁 | 秒级 | 真中间件 | 金字塔中间层，L2 的加强版 |
-| **L4 静态审计** | 硬编码敏感值、横切逻辑 pointcut 存在性、依赖漏洞 | 毫秒级 | 零 | 纯防御性，零执行成本 |
-| **L0 性能基准** | TPS、P95、容量上限 | 分钟级 | 视场景 | 非功能测试，独立生命周期 |
+| 层次 | Spring Boot 专属命名 | 执行器 | 环境依赖 | 基类 | 项目数量基准 |
+|------|----------------------|--------|----------|------|:----:|
+| **L1 单元** | `*UnitTest.java` | surefire | 零 | — | 36 |
+| **L2 容器** | `*ContainerTCase.java` | failsafe | 仅 Spring Context | `BaseContainerTCase` | 11 |
+| **L3 中间件** | `*MiddlewareTCase.java` | run-integration.sh | 真中间件 | `BaseMiddlewareTCase` | 19 |
+| **L4 静态审计** | `*AuditTest.java` | surefire | 零 | — | 2 |
+| **L0 Benchmark** | `*Benchmark*.java` | 手动 JMH | 视场景 | — | 6 |
 
-> L2 和 L3 可以同名（如都叫 IntegrationTCase），但执行方式必须明确区分——L2 本地就能跑，L3 必须起中间件栈。项目在规范实施时要为每一层的执行方式建立约定（见实践文档）。
+> **命名契约是自动门禁**：failsafe `<includes>` 只匹配 `*ContainerTCase.java` + `*MiddlewareTCase.java`，任何 IntegrationTCase / ITest 旧命名都会被 failsafe 静默跳过（failsafe 默认 failIfNoTests=true）。
 
-### 1.2 新增代码的测试选择决策树
+### 1.2 新增代码测试选择决策树（Java 版）
 
 ```mermaid
 flowchart TD
-    A[新增或修改类/方法] --> B{纯逻辑？}
-    B -->|是| L1[L1 单元测试 Mock 依赖 覆盖正常/边界/异常]
-    B -->|否| C{有外部依赖？DB/MQ/HTTP}
-    C -->|是| L3[L3 集成测试 真连中间件]
-    C -->|否| D{有容器横切逻辑？切面/拦截器}
-    D -->|是| L2[L2 集成测试 容器启动 横切断言]
-    D -->|否| E{对外服务端点？}
-    E -->|是| L2_L3[至少一个 L2/L3 覆盖主路径]
-    E -->|否| L1_2[L1 UnitTest 即可]
+    A[新增或修改类/方法] --> B{纯逻辑？无 Spring 注解}
+    B -->|是| L1[L1 UnitTest @ExtendWith MockitoExtension]
+    B -->|否| C{有 @Repository / DAO}
+    C -->|是| L3[L3 MiddlewareTCase 真连 MySQL/PG]
+    C -->|否| D{有 @Service / @Component + 外部调用}
+    D -->|是| L2[L2 ContainerTCase 容器启动]
+    D -->|否| E{有 @RestController / @Controller}
+    E -->|是| L2_MockMvc[L2 + MockMvc HTTP 断言]
+    E -->|否| F{有 @Aspect / @Interceptor}
+    F -->|是| L2_Aop[L2 + INTERCEPT_COUNT >= 1]
+    F -->|否| L1_2[L1 UnitTest 即可]
 ```
 
-### 1.3 每层的覆盖要求
+### 1.3 每层覆盖要求（Java 专属补充）
 
-> **只测正常路径的用例，等于没测。**
+| 层次 | Java 强制覆盖 | Spring Boot 禁止遗漏 |
+|------|--------------|----------------------|
+| **L1 单元** | 主路径 + null 边界 + 异常路径 | 不能只测 happy path，不能用 `assertTrue(true)` 式无价值断言 |
+| **L2 容器** | contextLoads + 主路径 + 横切触发断言（如有 @Aspect） | **禁止** `@MockBean` Mock `@Aspect` / `@Component`（切面被替换 → `INTERCEPT_COUNT` 永远 0） |
+| **L3 中间件** | 主路径 + 异常回滚 + 并发竞争（分布式锁类） | **禁止**硬编码中间件 host/port/密码；**禁止**手动 `new MyAspect()` 不触发 weaving |
+| **L4 静态** | @Aspect pointcut 包路径真实存在 + application-*.yml 零硬编码密码 | 正则必须覆盖全部 `src/main/java` |
+| **L0 Benchmark** | 基线 + 容量 + 峰值分开 | 只有平均值没有瓶颈定位 |
 
-| 层次 | 强制覆盖 | 禁止遗漏 |
-|------|----------|----------|
-| **L1 单元** | 主路径 + 边界条件（空值、极值、超长、并发）+ 至少一个异常路径 | 只测 happy path |
-| **L2 集成** | 容器启动 + 主路径 + 异常路径 + 横切逻辑触发断言（如有） | Mock 掉横切组件或业务组件 |
-| **L3 集成** | 主路径 + 边界 + 异常 + **权限**（未登录/越权/数据权限）+ 并发竞争（如有） | 硬编码中间件地址和端口 |
-| **L4 静态** | 硬编码敏感值扫描 + 横切 pointcut 存在性校验 + 依赖漏洞扫描 | 正则必须覆盖全部源码 |
-| **L0 性能** | 基线 + 容量 + 峰值三类分开设计 | 只有平均响应时间没有瓶颈定位 |
-
-### 1.4 三层配置职责边界（环境隔离通用原则）
+### 1.4 三层配置职责边界（v3.0 原文，通用）
 
 ```mermaid
 flowchart LR
-    A[通用配置 连接池/超时/序列化 不写中间件地址] --> B[dev-local 环境特定参数]
-    A --> C[test 环境空配置 不写地址]
-    C --> D[测试 runner 动态注入 优先级最高]
+    A[通用配置 连接池/超时/序列化 不写中间件地址] --> B[dev-local SwitchHosts 域名映射]
+    A --> C[test profile 不写地址]
+    C --> D[run-integration.sh -D 动态注入 优先级最高]
     D --> E[远程临时栈]
-    D --> F[本地 CI / 容器化 fixture]
+    D --> F[本地 CI / Testcontainers]
     D --> G[准生产环境]
 ```
 
-**原则**：
-- 通用配置文件只写框架层面的参数（连接池大小、超时时间、序列化格式），不写中间件 host/port
-- 环境特定配置按 profile 分离（dev/test/staging），test profile 应保持"零中间件地址"
-- 动态注入层（如 CI 参数、测试 runner 脚本、环境变量）覆盖范围最广
-
 ---
 
-## §2 Mock 策略
+## §2 Mock 策略（Java / Spring Boot 专属 · 重写 v3.0）
 
-### 2.1 规则矩阵
+### 2.1 Java Mock 三栏规则矩阵
 
-| 场景 | 允许 | 禁止 | 原因 |
-|------|------|------|------|
-| L1 UnitTest 测 Service | 手动 Mock / 框架 Mock 对象 | 容器级 Mock | 不需要容器，Mock 足够快 |
-| L2 集成测 Controller/Handler | 容器启动 + 真实 Bean | 容器级 Mock 掉横切组件 | 横切组件（切面/拦截器）被替换 → 永远不会触发 → 假绿 |
-| L2 集成测 Bean 协作 | 真 Bean | 容器级 Mock 业务组件 | 业务逻辑被替换 → 不验证真实协作关系 |
-| L3 集成测 SQL/事务 | 真连中间件 | Mock 数据访问层 | 不验证 SQL 正确性、事务行为、方言兼容性 |
-| 外部 HTTP 依赖 | HTTP Mock 服务 | — | 不引入网络不确定性 |
-| 异步消息 | Mock 消息发送 / embedded broker | — | 除非专门测消息队列集成 |
+| 场景 | 允许 | 禁止 | 具体做法 |
+|------|------|------|----------|
+| **L1 UnitTest 测 Service 纯逻辑** | ✅ `@ExtendWith(MockitoExtension.class)` + `@Mock` | ❌ `@SpringBootTest` 启容器 | `Mockito.when(dao.findById(1L)).thenReturn(entity)` |
+| **L1 UnitTest 测 HTTP 返回值解析** | ✅ `@MockBean`（容器级，单 bean） | ❌ `@MockBean` 掉整个 @Component | `@SpringBootTest` + `@MockBean RestTemplate` |
+| **L2 ContainerTCase 测 Controller** | ✅ 容器启动 + `MockMvc.perform(get("/").andExpect(status().isOk()))` | ❌ `@MockBean` Mock @Aspect / @Component | 真实 @Aspect weaving，走 Spring AOP 代理 |
+| **L2 ContainerTCase 测 @Aspect** | ✅ 真实 Bean + `INTERCEPT_COUNT >= 1` 断言 | ❌ Mock @Aspect 本身 | Controller 方法带 @MonitorAnnotation → 切面自动触发 |
+| **L3 MiddlewareTCase 测 SQL/事务** | ✅ 真连 MySQL/PG/Redis | ❌ Mock DAO / Mock JdbcTemplate | Spring Boot DataSource 自动装配 |
+| **L3 MiddlewareTCase 测分布式锁** | ✅ 10/100 线程 `CountDownLatch` 并发 | ❌ Mock RedisTemplate / Lock 对象 | 真实 Redis Lock 竞争，验证 success=1 fail=99 |
 
-> **技术栈具体 Mock API（如 Spring Boot 的容器级 Mock 注解、Mockito 的 Mock 注解、WireMock/Mountebank 的用法）** 见实践文档 §8。
+### 2.2 Spring Boot 横切逻辑三层加固（Java 实现，v3.0 原文加具体代码）
 
-### 2.2 横切逻辑触发断言三层加固（通用模式）
+> 横切逻辑（`@Aspect` / `HandlerInterceptor` / `OncePerRequestFilter`）是最容易被静默跳过的组件——单元测试 `new MyAspect()` 不触发 weaving，`@MockBean MyAspect` 也跳过。
 
-> 横切逻辑（切面/拦截器/过滤器）是最容易被静默跳过的组件——单元测试直接 new 对象不触发 weaving，IntegrationTCase 如果 Mock 了横切类也跳过。
-
-```mermaid
-flowchart TB
-    subgraph Layer1["Layer 1 静态扫描 CI 自动跑 零成本"]
-        A[横切 pointcut 静态审计 正则提取包路径] --> B{目标包存在？}
-        B -->|否| FAIL[CI FAILURE 定位横切类]
-        B -->|是| PASS[通过]
-    end
-
-    subgraph Layer2["Layer 2 可观测计数器 运行时"]
-        C["每个横切类加计数器字段"] --> D["横切入口 increment"]
-    end
-
-    subgraph Layer3["Layer 3 IntegrationTCase 断言"]
-        E[测试前 reset] --> F[调用 Controller Bean / HTTP 请求]
-        F --> G{"assertTrue COUNT >= 1"}
-        G -->|横切被触发| PASS2[测试通过]
-        G -->|横切没生效| FAIL2[测试失败 暴露静默失效]
-    end
-
-    Layer1 -.->|静态兜底| Layer2
-    Layer2 -.->|运行时观测| Layer3
+**Layer 1 静态审计**（已有，Java-Junit 模块）：
+```java
+// AspectJPointcutAuditTest.java
+@Test
+void pointcut包路径必须存在() throws IOException {
+    // 扫描所有 @Aspect，正则提取 execution/@annotation 的包路径
+    // 剥离通配符后验证在 src/main/java 下真实存在
+}
 ```
 
-**落地模板**：
-1. 静态审计测试：扫描所有横切类的 pointcut 表达式，验证包路径在源码中真实存在
-2. 每个横切类加计数器字段（如 Java 的 `AtomicInteger INTERCEPT_COUNT`），在入口 increment
-3. 每个 IntegrationTCase 加 reset + 断言
+**Layer 2 可观测计数器**（3 个 @Aspect 已加）：
+```java
+@Aspect
+@Component
+public class MonitorAnnotationAspect {
+    public static final AtomicInteger INTERCEPT_COUNT = new AtomicInteger(0);
+    @Around("execution(* cn.z201.example.spring.aop.log..*.*(..))")
+    public Object around(ProceedingJoinPoint pjp) throws Throwable {
+        INTERCEPT_COUNT.incrementAndGet();  // 入口 increment
+        return pjp.proceed();
+    }
+}
+```
 
-> **技术栈具体实现（如 Spring AOP 的 @Aspect / INTERCEPT_COUNT / JUnit 5 @BeforeEach）** 见实践文档 §7。
+**Layer 3 L2 ContainerTCase 断言**（已覆盖 3 个有 @Aspect 的模块）：
+```java
+@SpringBootTest
+class SpringBootAopLogContainerTCase extends BaseContainerTCase {
+    @Autowired AppApplicationController controller;
+    @BeforeEach void reset() { MonitorAnnotationAspect.INTERCEPT_COUNT.set(0); }
+    @Test void aspect应触发() {
+        controller.index();
+        assertTrue(MonitorAnnotationAspect.INTERCEPT_COUNT.get() >= 1);
+    }
+}
+```
 
 ---
 
-## §3 风险分析方法论
+## §3 风险分析方法论（v3.0 原文，通用）
 
 ### 3.1 风险矩阵通用公式
 
@@ -255,52 +256,52 @@ flowchart TB
 - **P2**：需要建立流程但技术栈已有
 - **P3**：需要引入新基础设施或决策层拍板
 
-> **项目具体风险矩阵（含本项目专属缺口清单）** 见实践文档 §6。
+> **项目具体风险矩阵（含 code-example 专属缺口清单）** 见 `.workspace/TESTING_PRACTICE.md` §6。
 
 ---
 
-## §4 禁止事项
+## §4 禁止事项（Java / Spring Boot 专属 · 重写 v3.0）
 
-| 禁止 | 原因 | 替代方案 |
-|------|------|----------|
-| UnitTest 用 `new MyAspect()` 验证切面 | 横切逻辑不 weaving → 永远不执行 → 假绿 | 放到 L2/L3，用计数器断言 |
-| IntegrationTCase 容器级 Mock 横切/业务组件 | 业务逻辑被替换 → 不验证真实协作 → 假绿 | 不要 Mock 横切和业务组件 |
-| 只测 happy path 的 IntegrationTCase | 等于没测 | 主路径 + 边界 + 异常三条路径必须覆盖 |
+| 禁止 | 为什么 | 正确做法 |
+|------|--------|----------|
+| `UnitTest 用 new MyAspect() 验证切面` | `@Aspect` 不 weaving，永远不执行 → 假绿 | **L2 ContainerTCase + INTERCEPT_COUNT 断言** |
+| `ContainerTCase 用 @MockBean Mock @Aspect` | 切面被替换，`INTERCEPT_COUNT` 永远 0 → 假绿 | 真实 Bean + Spring AOP weaving |
+| `MiddlewareTCase 用 @MockBean Mock @Component 业务类` | 业务逻辑被替换，不验证真实协作 | 真实 Bean + @SpringBootTest |
+| `MiddlewareTCase 硬编码中间件 host/port/密码` | 环境切换时全部失效 + 安全风险 | `run-integration.sh -D` 动态注入，优先级最高 |
+| `MiddlewareTCase 手写 DELETE FROM` （**17/19 当前有**） | 跨文件重复、序列重置不一致、PG/MySQL 方言不同 | **Data Factory 统一 `clear()`** 或 `@Transactional` 回滚 |
+| `Redis/Zookeeper 模块加 @Transactional` | 无 DataSource，Bean 创建失败 | 只有 MySQL/PG 模块加 `@Transactional` |
+| `忽略 AbstractMiddlewareHealthCheck` | 每个 MiddlewareTCase 自己写 TCP 门禁，重复 17 次 | **继承 `BaseMiddlewareTCase` 后调 `checkMiddlewareAvailability()`** |
+| `class 不继承基类` | 每个文件重复 `@ExtendWith(SpringExtension.class)` + `@SpringBootTest` | **MiddlewareTCase → BaseMiddlewareTCase** / **ContainerTCase → BaseContainerTCase** |
 | 注释掉测试来让构建通过 | 训练团队习惯性跳过 → 门禁形同虚设 | 发现 flaky → 记录 issue → 限期修复 |
-| IntegrationTCase 硬编码中间件地址/端口/密码 | 环境切换时全部失效 + 安全风险 | 从动态注入层（环境变量 / CI 配置）读取 |
-
-> **项目具体发现的坑（含代码示例）** 见实践文档 §7。
+| IntegrationTCase / ITest 旧命名 | failsafe 静默跳过 → `failIfNoTests=true` 阻断 | 统一 `*MiddlewareTCase.java` / `*ContainerTCase.java` |
 
 ---
 
-## §5 环境隔离通用原则
+## §5 环境隔离通用原则（v3.0 原文加 Java 项目具体实现）
 
 ### 5.1 零残留集成测试栈
 
 ```mermaid
 flowchart LR
-    subgraph "测试 runner 启动"
-        A[隔离的项目名前缀] --> B[按需启动中间件栈]
-        B --> C[零物理机端口 publish 仅内部网络通信]
-        C --> D[测试结束 完全销毁 数据也销毁]
+    subgraph "run-integration.sh 启动"
+        A[COMPOSE_PROJECT_NAME=example-test-*] --> B[按需启动中间件 --profile mysql/redis/zookeeper]
+        B --> C[零物理机端口 publish 仅内部网络容器名通信]
+        C --> D[测试结束 docker compose down -v 数据也销毁]
     end
-
-    D --> E[物理机零数据残留]
+    D --> E[物理机零残留]
 ```
 
-| 项目 | 通用要求 |
-|------|----------|
-| 项目名前缀 | 统一前缀，隔离生产/准生产栈 |
-| 端口 | 零物理机 publish，仅内部网络通信 |
-| 数据卷 | 测试结束完全销毁（含数据） |
-| 初始化数据 | 按模块动态加载，仅加载当前测试所需 |
-| 报告 | 统一收集到指定目录，按时间戳归档 |
-
-> **项目具体实现（如 Docker Compose 前缀、`docker compose down -v`、报告路径）** 见实践文档 §3.4。
+| 项目 | Java 项目实现 |
+|------|--------------|
+| 项目名前缀 | `example-test-{module}` |
+| 端口 | MySQL 3307 / Redis 6380 / ZK 2182（临时栈），零物理机 publish |
+| 数据卷 | named volume + `docker compose down -v` 零残留 |
+| 初始化数据 | 按 `--module` 动态加载 `infra/middleware/mysql/init/{db}.sql` |
+| 报告 | `/home/workspace/reports/code-example/{module}/{timestamp}/` |
 
 ---
 
-## §6 门禁体系
+## §6 门禁体系（v3.0 原文，通用）
 
 ### 6.1 三级门禁阻断路径
 
@@ -313,14 +314,14 @@ flowchart TD
     end
 
     subgraph 合并门禁
-        B1[PR 合入主分支] --> B2{L2/L3 IntegrationTCase 全过 覆盖率报告生成}
-        B2 -->|否| BLOCK2[阻断合并 通知调用方]
+        B1[PR 合入主分支] --> B2{L2/L3 ContainerTCase + MiddlewareTCase 全过 覆盖率报告生成}
+        B2 -->|否| BLOCK2[阻断合并]
         B2 -->|是| B3[PR 合并]
     end
 
     subgraph 发布门禁
         C1[部署前] --> C2{全模块远程通过 安全扫描无高风险}
-        C2 -->|否| BLOCK3[阻断发布 回到候选版本]
+        C2 -->|否| BLOCK3[阻断发布]
         C2 -->|是| C3[部署 + 灰度观测]
     end
 
@@ -332,18 +333,17 @@ flowchart TD
     end
 ```
 
-### 6.2 门禁不可跳过规则
+### 6.2 门禁不可跳过规则（Java / Spring Boot 参数）
 
-| 场景 | 规范 |
-|------|------|
-| 临时禁用测试 | 必须关联 issue 号 + 设定失效日期 + 超过 30 天没修复则阻塞 release |
-| 跳过集成测试 | 只能本地开发调试用，commit 时不能带 |
-| 临时注释掉测试断言 | **禁止**。要么修复要么临时禁用 + issue |
-| CI 中禁用 failIfNoTests | **禁止**，本地调试才用 |
+| 场景 | Maven 参数 | Java 注解 | 禁止 |
+|------|-----------|----------|------|
+| 临时禁用测试 | — | `@Disabled("issue-xxx flaky")` | 必须关联 issue + 失效日期 |
+| 跳过集成测试 | `-DskipITs=true`（**只能本地调试**） | — | commit 时不能带 |
+| CI 中禁用 failsafe | `-Dfailsafe.failIfNoTests=false` | — | **禁止**，本地调试才用 |
+| Maven failsafe 默认跳过 | `failIfNoTests=true` | — | 写了测试但命名错 → BUILD FAILURE |
+| 临时注释断言 | — | **禁止** | 要么修复要么 @Disabled + issue |
 
-> **技术栈具体参数（如 JUnit @Disabled、Maven -DskipITs、failIfNoTests）** 见实践文档 §8-9。
-
-### 6.3 Flaky 治理流程
+### 6.3 Flaky 治理流程（v3.0 原文，通用）
 
 > 最危险的不是失败本身，而是训练团队习惯性重跑。
 
@@ -361,28 +361,20 @@ flowchart TD
 
 ---
 
-## §7 质量度量体系
+## §7 质量度量体系（v3.0 原文，通用）
 
 > 指标看趋势与结构，不看单点数字，也不用于追责个人。
 
-### 7.1 四个核心指标关系图
-
-```mermaid
-flowchart LR
-    A[门禁拦截数] -->|判断门禁是否真的在跑| D[回归通过率]
-    B[缺陷逃逸率] -->|直接反映测试是否守住准出| D
-    C[自动化稳定性] -->|判断维护成本是否失控| D
-    D --> E[质量结论可信？]
-```
+### 7.1 四个核心指标
 
 | 指标 | 口径 | 用途 | 行业基准 |
 |------|------|------|:--------:|
-| **缺陷逃逸率** | 上线后发现的缺陷 ÷（上线前 + 上线后）总缺陷 × 100% | 判断测试是否守住准出 | < 2% 高绩效 / 10–15% 行业平均 |
-| **回归通过率** | 门禁一次通过次数 ÷ 门禁总触发次数 × 100% | 判断用例与环境是否可信 | > 90% 健康 |
-| **门禁拦截数** | 各层门禁拦下的问题数量 | 判断门禁是否真的在跑 | L2/L3 应占 80%+ |
-| **自动化稳定性** | 排除环境原因后的重跑通过率 × 100% | 判断维护成本是否失控 | > 95% 稳定 |
+| **缺陷逃逸率** | 上线后 ÷（上线前 + 上线后）× 100% | 判断测试是否守住准出 | < 2% 高绩效 / 10–15% 行业平均 |
+| **回归通过率** | 门禁一次通过 ÷ 总触发次数 × 100% | 判断用例与环境是否可信 | > 90% 健康 |
+| **门禁拦截数** | 各层拦下的问题数量 | 判断门禁是否真的在跑 | L2/L3 应占 80%+ |
+| **自动化稳定性** | 排除环境后的重跑通过率 × 100% | 判断维护成本是否失控 | > 95% 稳定 |
 
-### 7.2 覆盖率定位
+### 7.2 覆盖率定位（v3.0 原文，通用）
 
 > 覆盖率只作为投入参考，不作为准出依据。
 
@@ -394,8 +386,114 @@ flowchart LR
 
 ---
 
-*规范版本：v3.0*  
-*撰写日期：2026-12-07*  
+## §8 用例设计方法论（🆕 Java / Spring Boot 专属）
+
+### 8.1 GWT（Given-When-Then）断言模板
+
+```java
+@Test
+@DisplayName("GIVEN 10 条审计日志 WHEN 按 event_type=DELETE 查询 THEN 返回 3 条")
+void given10Logs_whenQueryByEventType_thenReturn3() {
+    // GIVEN — 用 Data Factory 构造测试数据
+    auditLogFactory.insert("DELETE", "item-1");
+    auditLogFactory.insert("DELETE", "item-2");
+    auditLogFactory.insert("DELETE", "item-3");
+    auditLogFactory.insert("SELECT", "item-4");
+    auditLogFactory.insert("UPDATE", "item-5");
+    // ... 共 10 条
+
+    // WHEN — 执行被测方法
+    long deleteCount = auditLogDao.selectCount(
+        new QueryWrapper<BizAuditLog>().eq("event_type", "DELETE"));
+
+    // THEN — 断言结果
+    assertEquals(3, deleteCount, "DELETE 类型应为 3 条");
+}
+```
+
+### 8.2 断言深度四档（强制分层）
+
+| 档 | 断言内容 | 适用层 | 反例 |
+|----|---------|:------:|------|
+| **D1 存在性** | `assertNotNull()` / `assertTrue()` 单字段 | 不得单独用 | ❌ `assertTrue( result != null )` |
+| **D2 值匹配** | `assertEquals(expected, actual)` 全字段 | L1 主路径 | ✅ `assertEquals("INSERT", found.getEventType())` |
+| **D3 数量/集合** | assertEquals 计数 + forEach 逐字段 | L2/L3 批量 | ✅ 批量 insert 后 count=10 |
+| **D4 副作用** | `INTERCEPT_COUNT >= 1` / `verify(dao).findById(1L)` | L2/L3 横切/Mock | ✅ 防 @Aspect 静默失效 |
+
+### 8.3 命名规范（Given-When-Then 动词结构）
+
+```
+{Given条件}_{When动作}_then{Then结果}
+```
+
+| 正确 | 错误 |
+|------|------|
+| `givenEmptyList_whenInsert_thenPersistSuccess` | `test1` / `testInsert` / `shouldWork` |
+| `given10Threads_whenLockRace_thenOnlyOneSucceeds` | `testLock` |
+| `givenMalformedJson_whenParse_thenThrowException` | `testException` |
+
+---
+
+## §9 数据生命周期规范（🆕 Java / Spring Boot 专属）
+
+### 9.1 三层隔离策略（按优先级）
+
+```
+优先级 1：@Transactional + ROLLBACK（MySQL/PG 模块，零侵入）
+  ↓ 不适用（无 DataSource）
+优先级 2：Data Factory.clear() + @BeforeEach（所有模块）
+  ↓ 不适用（Redis/ZK 非事务型）
+优先级 3：手动清理（Redis DEL / ZK deleteNode / JdbcTemplate DELETE）
+```
+
+### 9.2 MySQL/PG 模块：@Transactional + Data Factory
+
+```java
+// ✅ 推荐
+@Transactional
+@SpringBootTest(classes = AppApplication.class, webEnvironment = WebEnvironment.NONE)
+class MybatisBatchMiddlewareTCase extends BaseMiddlewareTCase {
+    @Autowired BatchDataFactory batchFactory;
+
+    @BeforeEach void setup() {
+        batchFactory.clear();      // 先清空
+        batchFactory.insert(10);   // 插入 10 条测试数据
+    }
+
+    @Test void ...() {
+        // @Transactional 自动在测试方法结束时回滚
+        // 不需要手动 DELETE
+    }
+}
+```
+
+### 9.3 Redis/Zookeeper 模块：Data Factory.clear() 显式清理
+
+```java
+// ✅ 推荐（不能 @Transactional——无 DataSource）
+@SpringBootTest(classes = AppApplication.class, webEnvironment = WebEnvironment.NONE)
+class RedisBloomMiddlewareTCase extends BaseMiddlewareTCase {
+    @Autowired StringRedisTemplate redis;
+
+    @BeforeEach void cleanup() {
+        redis.delete("bloom:test:*");  // 必须显式清理
+    }
+}
+```
+
+### 9.4 禁止事项
+
+| 禁止 | 原因 |
+|------|------|
+| 测试间残留共享数据 | Data Factory 不清理 → 测试结果依赖执行顺序 → flaky |
+| 手写 `jdbcTemplate.execute("DELETE FROM xxx")` | 跨文件重复、PG/MySQL 自增序列重置不同 |
+| 依赖 init SQL 中的静态数据 | init SQL 按 `--module` 动态加载，不是每次都执行 |
+
+---
+
+*规范版本：v4.0*  
+*撰写日期：2026-12-08*  
+*v3.0 → v4.0 变更：理论层（§0/§3/§6/§7）保持通用；落地层（§1/§2/§4/§5）Java/Spring Boot 专属重写；新增 §8 用例设计方法论 + §9 数据生命周期规范*  
 *方法论：测试金字塔 + 风险矩阵 + 门禁分层 + 缺陷逃逸率  
 行业依据：Mike Cohn 测试金字塔 / Google 软件工程 / Netflix Kayenta / ThoughtWorks 持续交付  
-适用范围：所有后端项目（不限语言/框架）*
+适用范围：Java / Spring Boot 2.x + JUnit 5 + Mockito 项目*
