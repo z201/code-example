@@ -377,7 +377,7 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=root -Dspring.datasource.password=${MYSQL_PASSWORD}"
       MVN_D_ARGS+=" -Dmysql.host=${MYSQL_HOST_VALUE} -Dmysql.port=${MYSQL_PORT_VALUE}"
-      # DB 无关端口检查变量（所有 IntegrationTCase gate() 统一读 db.host/db.port）
+      # DB 无关端口检查变量（所有 MiddlewareTCase gate() 统一读 db.host/db.port）
       MVN_D_ARGS+=" -Ddb.host=${MYSQL_HOST_VALUE} -Ddb.port=${MYSQL_PORT_VALUE}"
       ;;
     postgres)
@@ -386,7 +386,7 @@ for p in "${PROFILES[@]}"; do
       MVN_D_ARGS+=" -Dspring.datasource.driver-class-name=org.postgresql.Driver"
       MVN_D_ARGS+=" -Dspring.datasource.username=postgres -Dspring.datasource.password=${PG_PASSWORD_VALUE}"
       MVN_D_ARGS+=" -Dspring.profiles.active=test"
-      # DB 无关端口检查变量（所有 IntegrationTCase gate() 统一读 db.host/db.port）
+      # DB 无关端口检查变量（所有 MiddlewareTCase gate() 统一读 db.host/db.port）
       MVN_D_ARGS+=" -Ddb.host=${PG_HOST_VALUE} -Ddb.port=${PG_PORT_VALUE}"
       ;;
     redis)
