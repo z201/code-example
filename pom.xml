@@ -30,7 +30,6 @@
         <module>Test-Support</module>
         <module>Java-Jmh-snowflake</module>
         <module>Java-Junit</module>
-        <module>Java-Selenium-Tool</module>
         <module>Java-Netty-Learning</module>
         <module>Spring-Aop-Annotation</module>
         <module>Spring-Programming-Model</module>
